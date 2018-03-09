@@ -4,7 +4,7 @@ import ReactDOM from "react-dom";
 import warning from "warning";
 import invariant from "invariant";
 import resolveUrl from "resolve-url";
-import Component from "react-component-component";
+import Component from "@reactions/component";
 const globalHistory = createHistory();
 
 ////////////////////////////////////////////////////////////////////////
@@ -48,7 +48,9 @@ const Router = ({ children, basepath = "/" }) => (
                       navigate: history.navigate
                     },
                     element.props.children ? (
-                      <Router basepath={`${element.props.path}`}>
+                      <Router
+                        basepath={`${match.path.replace(/\/\*$/, "")}`}
+                      >
                         {element.props.children}
                       </Router>
                     ) : null
@@ -103,16 +105,20 @@ const Match = ({ path, children }) => (
   </HistoryContext.Consumer>
 );
 
-const Redirect = () => null;
+const Redirect = ({ to }) => (
+  <Location>
+    {({ navigate }) => <Component didMount={() => navigate(to)} />}
+  </Location>
+);
 
-const LocationProvider = ({
-  history = globalHistory,
-  children = null
-}) => (
+const LocationProvider = ({ history = globalHistory, children }) => (
   <Component
-    initialState={{ location: { ...history.location }, unlisten: null }}
+    initialState={{
+      location: { ...history.location },
+      refs: { unlisten: null }
+    }}
     didMount={({ setState, state }) => {
-      state.unlisten = history.listen(() => {
+      state.refs.unlisten = history.listen(() => {
         ReactDOM.unstable_deferredUpdates(() => {
           setState(() => ({
             location: { ...history.location }
@@ -121,7 +127,7 @@ const LocationProvider = ({
       });
     }}
     willUnmout={({ state }) => {
-      state.unlisten();
+      state.refs.unlisten();
     }}
     render={({ state }) => (
       <LocationContext.Provider value={state.location}>
@@ -162,12 +168,13 @@ const isRootPath = path => path === "/";
 
 const makeRouteFromChild = basepath => child => {
   invariant(
-    child.props.path || child.props.default,
-    `<Router>: Children of <Router> must have a \`path\` or \`default\` prop. None found on element type \`${
+    child.props.path || child.props.default || child.type === Redirect,
+    `<Router>: Children of <Router> must have a \`path\` or \`default\` prop, or be a <Redirect>. None found on element type \`${
       child.type
     }\``
   );
-  const childPath = child.props.path;
+  const childPath =
+    child.type === Redirect ? child.props.from : child.props.path;
   const path = isRootPath(basepath)
     ? childPath
     : isRootPath(childPath)
@@ -178,7 +185,7 @@ const makeRouteFromChild = basepath => child => {
   return {
     element: child,
 
-    // these two props are used in the path matching code
+    // these props are used in the path matching code
     default: child.props.default,
     path: child.props.children
       ? `${path}/*` // ensure child routes match
@@ -232,9 +239,9 @@ const shouldNavigate = event =>
 //////////////////////////////////////////////////////////////
 // History management
 
-function createHistory() {
+function createHistory(source = window) {
   let listeners = [];
-  let location = { ...window.location };
+  let location = { ...source.location };
   let transitioning = false;
   let resolveTransition = null;
 
@@ -256,14 +263,14 @@ function createHistory() {
       listeners.push(listener);
 
       const popstateListener = () => {
-        location = { ...window.location };
+        location = { ...source.location };
         listener();
       };
 
-      window.addEventListener("popstate", popstateListener);
+      source.addEventListener("popstate", popstateListener);
 
       return () => {
-        window.removeEventListener("popstate", popstateListener);
+        source.removeEventListener("popstate", popstateListener);
         listeners = listeners.filter(fn => fn !== listener);
       };
     },
@@ -276,11 +283,11 @@ function createHistory() {
       const { to, replace = false, state = null } = args;
 
       if (transitioning || replace) {
-        window.history.replaceState(state, null, to);
+        source.history.replaceState(state, null, to);
       } else {
-        window.history.pushState(state, null, to);
+        source.history.pushState(state, null, to);
       }
-      location = { ...window.location };
+      location = { ...source.location };
       transitioning = true;
       listeners.forEach(fn => fn());
       return new Promise(res => {
@@ -396,5 +403,6 @@ export {
   Match,
   History,
   LocationProvider,
+  createHistory,
   navigate
 };
