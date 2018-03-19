@@ -48,7 +48,6 @@ const Router = ({ children, basepath = "/" }) => (
               warnIfNoMatch(basepath, match, routes, location);
               if (!match) return null;
               const { element, params, url, path } = match;
-              console.log(path);
               return (
                 <BaseUrlContext.Provider value={url}>
                   {cloneElement(
@@ -87,7 +86,6 @@ const Link = ({ to, state, replace, onTransition, ...props }) => (
       <BaseUrlContext.Consumer>
         {basepath => {
           const href = makeRelativeHref(to, basepath);
-          console.log({ basepath, to, href });
           return (
             <a
               {...props}
@@ -144,7 +142,6 @@ const LocationProvider = ({ history = globalHistory, children }) => (
       });
     }}
     willUnmout={({ state }) => {
-      console.log("router unmounted");
       state.refs.unlisten();
     }}
     render={({ state }) => (
@@ -243,12 +240,11 @@ const warnIfNoMatch = (basepath, match, routes, location) => {
   );
 };
 
-const makeRelativeHref = (to, basepath) => {
+const makeRelativeHref = (to, basepath = "/") => {
   if (basepath == null || basepath === "") {
     return to;
   } else {
-    console.log(basepath, to);
-    return resolveUrl(basepath, to);
+    return resolveUrl(basepath + "/", to);
   }
 };
 
@@ -297,7 +293,6 @@ function createHistory(source = window) {
     },
 
     navigate(to, { state = null, replace = false } = {}) {
-      console.log("yo", to);
       if (transitioning || replace) {
         source.history.replaceState(state, null, to);
       } else {
