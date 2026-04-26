@@ -14,7 +14,6 @@
     "chalk": "^4.1.2",
     "common-tags": "^1.8.2",
     "contentful": "^11.2.5",
-    "fs-extra": "^11.2.0",
     "gatsby-core-utils": "^4.16.1",
     "gatsby-plugin-utils": "^4.16.1",
     "gatsby-source-filesystem": "^5.16.1",

@@ -26,7 +26,6 @@
     "fast-json-stable-stringify": "^2.1.0",
     "file-type": "^16.5.4",
     "filesize": "^6.4.0",
-    "fs-extra": "^11.2.0",
     "gatsby-core-utils": "^4.16.1",
     "gatsby-plugin-catch-links": "^5.16.1",
     "gatsby-plugin-utils": "^4.16.1",
