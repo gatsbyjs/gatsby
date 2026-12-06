@@ -132,7 +132,7 @@ const activeFlags: Array<IFlag> = [
     command: `build`,
     telemetryId: `PartialHydration`,
     description: `Enable partial hydration to reduce Total Blocking Time and Time To Interactive `,
-    umbrellaIssue: `https://gatsby.dev/partial-hydration-umbrella-issue`,
+    umbrellaIssue: `https://github.com/gatsbyjs/gatsby/discussions/36608`,
     experimental: true,
     testFitness: (): fitnessEnum => {
       const v18Constraint = {
