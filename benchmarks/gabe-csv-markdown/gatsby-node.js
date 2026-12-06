@@ -46,7 +46,7 @@ exports.shouldOnCreateNode = ({ node }) =>
   node.internal.type === `GendataCsv`
 
 // Not sure if there is a better way than to create a proxy node for markdown to pick up
-// I certainly can't get remark to to pick up csv nodes :(
+// I certainly can't get remark to pick up csv nodes :(
 exports.onCreateNode = ({ node, actions }) => {
   const { createNode } = actions
 

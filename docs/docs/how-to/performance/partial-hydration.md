@@ -4,7 +4,7 @@ title: Using Partial Hydration
 
 > Support for Gatsby's Partial Hydration was added in `gatsby@5.0.0` and is currently in **Beta**.
 
-Partial Hydration enables you to selectively add interactivity to your otherwise completly static app. This results in improved frontend performance while keeping the benefits of client-side apps. Gatsby uses [React server components](https://github.com/reactjs/rfcs/blob/main/text/0188-server-components.md) to achieve this.
+Partial Hydration enables you to selectively add interactivity to your otherwise completely static app. This results in improved frontend performance while keeping the benefits of client-side apps. Gatsby uses [React server components](https://github.com/reactjs/rfcs/blob/main/text/0188-server-components.md) to achieve this.
 
 This guide will explain how you can use Partial Hydration, when and how to declare client components, and which current limitations exist.
 
@@ -30,7 +30,7 @@ We highly recommend reading the [Partial Hydration conceptual guide](/docs/conce
 
 After enabling Partial Hydration all components are server components **by default**. The generated HTML during `gatsby build` doesn't require any JavaScript on the client leading to improved performance out of the box. Gatsby starts generating server components from the top level pages (e.g. `src/pages` or via `createPage` API).
 
-However, if you need interativity in your components you'll need to mark them as client components.
+However, if you need interactivity in your components you'll need to mark them as client components.
 
 ## Client components
 
