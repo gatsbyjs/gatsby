@@ -1,12 +1,217 @@
-const _ = require(`lodash`)
+
 const babylon = require(`@babel/parser`)
 const traverse = require(`@babel/traverse`).default
 
-const fileExtsToProcess = [`js`, `jsx`, `ts`, `tsx`]
+const fileExtsToProcess = new Set([`js`, `jsx`, `ts`, `tsx`])
 
 function shouldOnCreateNode({ node }) {
-  // This only processes JavaScript and TypeScript files.
-  return fileExtsToProcess.includes(node.extension)
+  return fileExtsToProcess.has(node.extension)
+}
+
+/**
+ * Returns a supported, statically known object property key.
+ */
+function getPropertyKey(property) {
+  if (!property || property.type !== `ObjectProperty`) {
+    return null
+  }
+
+  if (property.computed) {
+    return null
+  }
+
+  const { key } = property
+
+  if (key.type === `Identifier`) {
+    return key.name
+  }
+
+  if (
+    key.type === `StringLiteral` ||
+    key.type === `NumericLiteral`
+  ) {
+    return String(key.value)
+  }
+
+  return null
+}
+
+/**
+ * Converts supported static Babel AST expressions
+ * into ordinary JavaScript values.
+ *
+ * Unsupported dynamic expressions return undefined.
+ */
+function parseData(node) {
+  if (!node) {
+    return undefined
+  }
+
+  switch (node.type) {
+    case `StringLiteral`:
+    case `NumericLiteral`:
+    case `BooleanLiteral`:
+      return node.value
+
+    case `NullLiteral`:
+      return null
+
+    case `TemplateLiteral`:
+      // Only resolve template literals without expressions.
+      if (node.expressions.length !== 0) {
+        return undefined
+      }
+
+      return node.quasis
+        .map(quasi => quasi.value.cooked ?? quasi.value.raw)
+        .join(``)
+
+    case `ObjectExpression`: {
+      const value = {}
+
+      for (const property of node.properties) {
+        if (property.type === `SpreadElement`) {
+          continue
+        }
+
+        const key = getPropertyKey(property)
+
+        if (key === null) {
+          continue
+        }
+
+        const propertyValue = parseData(property.value)
+
+        if (propertyValue !== undefined) {
+          Object.defineProperty(value, key, {
+            value: propertyValue,
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          })
+        }
+      }
+
+      return value
+    }
+
+    case `ArrayExpression`:
+      return node.elements.map(element =>
+        element === null ? null : parseData(element)
+      )
+
+    case `UnaryExpression`:
+      if (
+        node.operator === `-` &&
+        node.argument.type === `NumericLiteral`
+      ) {
+        return -node.argument.value
+      }
+
+      if (
+        node.operator === `+` &&
+        node.argument.type === `NumericLiteral`
+      ) {
+        return node.argument.value
+      }
+
+      return undefined
+
+    default:
+      return undefined
+  }
+}
+
+/**
+ * Checks whether an assignment targets a frontmatter property.
+ */
+function isFrontmatterAssignment(node) {
+  if (
+    node.left.type !== `MemberExpression` ||
+    node.left.optional
+  ) {
+    return false
+  }
+
+  const { property, computed } = node.left
+
+  if (!computed) {
+    return (
+      property.type === `Identifier` &&
+      property.name === `frontmatter`
+    )
+  }
+
+  return (
+    property.type === `StringLiteral` &&
+    property.value === `frontmatter`
+  )
+}
+
+/**
+ * Extracts statically declared frontmatter from a Babel AST.
+ */
+function extractFrontmatter(ast) {
+  const frontmatter = {}
+
+  function addProperties(objectExpression) {
+    if (!objectExpression || objectExpression.type !== `ObjectExpression`) {
+      return
+    }
+
+    for (const property of objectExpression.properties) {
+      if (property.type !== `ObjectProperty`) {
+        continue
+      }
+
+      const key = getPropertyKey(property)
+
+      if (key === null) {
+        continue
+      }
+
+      const value = parseData(property.value)
+
+      if (value !== undefined) {
+        Object.defineProperty(frontmatter, key, {
+          value,
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        })
+      }
+    }
+  }
+
+  traverse(ast, {
+    AssignmentExpression(path) {
+      const { node } = path
+
+      if (isFrontmatterAssignment(node)) {
+        addProperties(node.right)
+      }
+    },
+
+    ExportNamedDeclaration(path) {
+      const { declaration } = path.node
+
+      if (!declaration || declaration.type !== `VariableDeclaration`) {
+        return
+      }
+
+      for (const declarator of declaration.declarations) {
+        if (
+          declarator.id.type === `Identifier` &&
+          declarator.id.name === `frontmatter` &&
+          declarator.init
+        ) {
+          addProperties(declarator.init)
+        }
+      }
+    },
+  })
+
+  return frontmatter
 }
 
 async function onCreateNode({
@@ -17,7 +222,12 @@ async function onCreateNode({
 }) {
   const { createNode, createParentChildLink } = actions
 
+  if (!shouldOnCreateNode({ node })) {
+    return
+  }
+
   const code = await loadNodeContent(node)
+
   const options = {
     sourceType: `module`,
     allowImportExportEverywhere: true,
@@ -37,105 +247,62 @@ async function onCreateNode({
       `functionBind`,
       `functionSent`,
       `dynamicImport`,
-      _.includes([`ts`, `tsx`], node.extension) ? `typescript` : `flow`,
+      fileExtsToProcess.has(node.extension) &&
+      (node.extension === `ts` || node.extension === `tsx`)
+        ? `typescript`
+        : `flow`,
     ],
   }
 
-  let exportsData
-  let frontmatter
-  let error
+  let frontmatter = {}
+  let error = false
+
   try {
     const ast = babylon.parse(code, options)
-
-    const parseData = function parseData(node) {
-      let value
-
-      if (node.type === `TemplateLiteral`) {
-        // Experimental basic support for template literals:
-        // Extract and join any text content; ignore interpolations
-        value = node.quasis.map(quasi => quasi.value.cooked).join(``)
-      } else if (node.type === `ObjectExpression`) {
-        value = {}
-        node.properties.forEach(elem => {
-          value[elem.key.name] = parseData(elem.value)
-        })
-      } else if (node.type === `ArrayExpression`) {
-        value = node.elements.map(elem => parseData(elem))
-      } else {
-        value = node.value
-      }
-
-      return value
-    }
-
-    frontmatter = {}
-    error = false
-    traverse(ast, {
-      AssignmentExpression: function AssignmentExpression(astPath) {
-        if (
-          astPath.node.left.type === `MemberExpression` &&
-          astPath.node.left.property.name === `frontmatter`
-        ) {
-          astPath.node.right.properties.forEach(node => {
-            frontmatter[node.key.name] = parseData(node.value)
-          })
-        }
-      },
-      ExportNamedDeclaration: function ExportNamedDeclaration(astPath) {
-        const { declaration } = astPath.node
-        if (declaration && declaration.type === `VariableDeclaration`) {
-          const dataVariableDeclarator = _.find(
-            declaration.declarations,
-            d => d.id.name === `frontmatter`
-          )
-
-          if (dataVariableDeclarator && dataVariableDeclarator.init) {
-            dataVariableDeclarator.init.properties.forEach(node => {
-              frontmatter[node.key.name] = parseData(node.value)
-            })
-          }
-        }
-      },
-    })
+    frontmatter = extractFrontmatter(ast)
   } catch (e) {
-    // stick the error on the query so the user can
-    // react to an error as they see fit
     error = {
       err: true,
       code: e.code,
       message: e.message,
       stack: e.stack,
     }
-  } finally {
-    // only create node if frontmatter is not empty
-    if (!_.isEmpty(frontmatter)) {
-      exportsData = {
-        ...frontmatter,
-        error: error,
-      }
-
-      const contentDigest = createContentDigest(node)
-      const nodeData = {
-        id: `${node.id} >>> JavascriptFrontmatter`,
-        children: [],
-        parent: node.id,
-        node: { ...node },
-        internal: {
-          contentDigest,
-          type: `JavascriptFrontmatter`,
-        },
-      }
-
-      nodeData.frontmatter = { ...exportsData }
-
-      if (node.internal.type === `File`) {
-        nodeData.fileAbsolutePath = node.absolutePath
-      }
-
-      createNode(nodeData)
-      createParentChildLink({ parent: node, child: nodeData })
-    }
   }
+
+  // Preserve the original behaviour of only creating
+  // a Gatsby node when frontmatter contains data.
+  if (Object.keys(frontmatter).length === 0) {
+    return
+  }
+
+  const exportsData = {
+    ...frontmatter,
+    error,
+  }
+
+  const contentDigest = createContentDigest(node)
+
+  const nodeData = {
+    id: `${node.id} >>> JavascriptFrontmatter`,
+    children: [],
+    parent: node.id,
+    node: { ...node },
+    internal: {
+      contentDigest,
+      type: `JavascriptFrontmatter`,
+    },
+    frontmatter: exportsData,
+  }
+
+  if (node.internal.type === `File`) {
+    nodeData.fileAbsolutePath = node.absolutePath
+  }
+
+  createNode(nodeData)
+  createParentChildLink({
+    parent: node,
+    child: nodeData,
+  })
 }
 
 exports.shouldOnCreateNode = shouldOnCreateNode
