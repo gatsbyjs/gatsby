@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.16.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-design-tokens@5.16.0...gatsby-design-tokens@5.16.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* reset package versions to last published stable ([015fb77](https://github.com/gatsbyjs/gatsby/commit/015fb77551e9936c4a37468c273fe6fe02323794))
+* use more explicit node.js version range ([#39398](https://github.com/gatsbyjs/gatsby/issues/39398)) ([ede00a5](https://github.com/gatsbyjs/gatsby/commit/ede00a5adff7f494bcfd3d14f6ed54ea942986c1))
+
 ## [5.16.0](https://github.com/gatsbyjs/gatsby/commits/gatsby-design-tokens@5.16.0/packages/gatsby-design-tokens) (2026-01-26)
 
 [🧾 Release notes](https://www.gatsbyjs.com/docs/reference/release-notes/v5.16)

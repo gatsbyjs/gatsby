@@ -3,6 +3,27 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.16.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-plugin-mdx@5.16.0...gatsby-plugin-mdx@5.16.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @netlify/functions to v5 ([#39444](https://github.com/gatsbyjs/gatsby/issues/39444)) ([10a78f7](https://github.com/gatsbyjs/gatsby/commit/10a78f7ce45ec17cc939c10ecc457de65b1e3efe))
+* reset package versions to last published stable ([015fb77](https://github.com/gatsbyjs/gatsby/commit/015fb77551e9936c4a37468c273fe6fe02323794))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * gatsby-core-utils bumped from ^4.16.0 to ^4.16.1
+    * gatsby-plugin-utils bumped from ^4.16.0 to ^4.16.1
+  * devDependencies
+    * babel-preset-gatsby-package bumped from ^3.16.0 to ^3.16.1
+  * peerDependencies
+    * gatsby bumped from ^5.0.0-next to ^5.16.2
+    * gatsby-source-filesystem bumped from ^5.0.0-next to ^5.16.1
+
 ## [5.16.0](https://github.com/gatsbyjs/gatsby/commits/gatsby-plugin-mdx@5.16.0/packages/gatsby-plugin-mdx) (2026-01-26)
 
 [🧾 Release notes](https://www.gatsbyjs.com/docs/reference/release-notes/v5.16)
