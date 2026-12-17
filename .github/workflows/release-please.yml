@@ -6,7 +6,7 @@ name: release-please
 on:
   push:
     branches:
-      - master
+      - tmp-test-release-please
   # Manual retry for failed publishes: `publish-unpublished.js` is idempotent,
   # so it only publishes versions missing from the registry.
   workflow_dispatch:
@@ -29,13 +29,15 @@ jobs:
     steps:
       - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         id: release
+        with:
+          target-branch: tmp-test-release-please
   # Publishes whatever the release commit left missing from the registry.
   # Only from `master`: a manual dispatch picks its ref, and npm trusted
   # publishing only checks the workflow file, not the branch it ran on.
   publish:
     needs: release-please
     if:
-      ${{ !cancelled() && github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' ||
+      ${{ !cancelled() && github.ref == 'refs/heads/tmp-test-release-please' && (github.event_name == 'workflow_dispatch' ||
       needs.release-please.outputs.releases_created == 'true') }}
     runs-on: ubuntu-24.04
     permissions:
