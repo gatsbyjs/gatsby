@@ -30,11 +30,13 @@ jobs:
       - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
         id: release
   # Publishes whatever the release commit left missing from the registry.
+  # Only from `master`: a manual dispatch picks its ref, and npm trusted
+  # publishing only checks the workflow file, not the branch it ran on.
   publish:
     needs: release-please
     if:
-      ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.release-please.outputs.releases_created ==
-      'true') }}
+      ${{ !cancelled() && github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' ||
+      needs.release-please.outputs.releases_created == 'true') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
