@@ -1,0 +1,106 @@
+import { createRequire } from "module"
+
+/**
+ * Workaround for `Undefined dialect json specified` thrown from Parcel.
+ *
+ * `@mischnic/json-sourcemap@0.1.1` passes `dialect: "json"` to its lezer grammar when
+ * parsing plain JSON, but that grammar only defines a `json5` dialect. `@lezer/lr`
+ * ignored unknown dialect names until 1.4.14, which started throwing for them. Parcel
+ * parses the site's package.json with json-sourcemap on every build (in
+ * `TargetResolver.resolvePackageTargets`), so compiling gatsby-config/gatsby-node fails
+ * on any fresh install.
+ *
+ * Parcel callers only hand json-sourcemap text that already went through `JSON.parse`,
+ * and JSON5 is a superset of JSON, so parsing with the `JSON5` dialect yields the same
+ * data and pointers. When the installed json-sourcemap is affected, wrap its `parse` to
+ * use `JSON5`. Healthy installs (json-sourcemap 0.1.0, or a fixed release) are left as is.
+ *
+ * See https://github.com/mischnic/json-sourcemap/issues/2 and
+ * https://github.com/parcel-bundler/parcel/issues/10422
+ */
+
+type JsonSourcemapParse = (
+  input: string,
+  reviver?: unknown,
+  options?: { dialect?: string; tabWidth?: number }
+) => unknown
+
+interface IJsonSourcemapModule {
+  parse: JsonSourcemapParse
+}
+
+const shimmedParses = new WeakSet<JsonSourcemapParse>()
+
+function isUndefinedDialectError(e: unknown): boolean {
+  return e instanceof Error && /^Undefined dialect /.test(e.message)
+}
+
+/**
+ * Patches a loaded `@mischnic/json-sourcemap` module in place if it is affected.
+ * Returns true when the module was patched by this call.
+ */
+export function patchJsonSourcemap(mod: unknown): boolean {
+  const jsonSourcemap = mod as IJsonSourcemapModule | undefined
+  const originalParse = jsonSourcemap?.parse
+  if (typeof originalParse !== `function` || shimmedParses.has(originalParse)) {
+    return false
+  }
+
+  try {
+    originalParse(`{}`)
+    // plain JSON parses fine, nothing to fix
+    return false
+  } catch (e) {
+    if (!isUndefinedDialectError(e)) {
+      return false
+    }
+  }
+
+  const parse: JsonSourcemapParse = (input, reviver, options) => {
+    if (options?.dialect === `JSON5`) {
+      return originalParse(input, reviver, options)
+    }
+    // Keep plain-JSON semantics: invalid JSON (that JSON5 would accept) still throws,
+    // and `data` comes from JSON.parse exactly as before. Only the pointers are
+    // computed with the JSON5 grammar.
+    const data = JSON.parse(input, reviver as Parameters<typeof JSON.parse>[1])
+    const result = originalParse(input, reviver, {
+      ...options,
+      dialect: `JSON5`,
+    }) as Record<string, unknown>
+    return { ...result, data }
+  }
+  shimmedParses.add(parse)
+
+  try {
+    // json-sourcemap's export is a configurable getter (Parcel-bundled CJS), so it has
+    // to be redefined rather than assigned. Parcel reads `.parse` on every call.
+    Object.defineProperty(jsonSourcemap, `parse`, {
+      value: parse,
+      configurable: true,
+      enumerable: true,
+      writable: true,
+    })
+  } catch {
+    return false
+  }
+  return jsonSourcemap?.parse === parse
+}
+
+/**
+ * Patches every copy of `@mischnic/json-sourcemap` that the Parcel packages used by
+ * Gatsby would load. Safe to call repeatedly; never throws.
+ */
+export function applyJsonSourcemapShim(): void {
+  const requireFromGatsby = createRequire(__filename)
+  for (const parcelPackage of [`@parcel/core`, `@parcel/diagnostic`]) {
+    try {
+      const requireFromParcel = createRequire(
+        requireFromGatsby.resolve(parcelPackage)
+      )
+      patchJsonSourcemap(requireFromParcel(`@mischnic/json-sourcemap`))
+    } catch {
+      // package layout we do not recognize: leave Parcel untouched
+    }
+  }
+}
