@@ -63,6 +63,18 @@ describe(`json-sourcemap shim`, () => {
     }
   })
 
+  it(`runs the reviver once per value, like JSON.parse`, () => {
+    const affected = loadAffected()
+    patchJsonSourcemap(affected)
+
+    const expectedReviver = jest.fn((_key: string, value: unknown) => value)
+    JSON.parse(PACKAGE_JSON, expectedReviver)
+
+    const reviver = jest.fn((_key: string, value: unknown) => value)
+    affected.parse(PACKAGE_JSON, reviver)
+    expect(reviver.mock.calls).toEqual(expectedReviver.mock.calls)
+  })
+
   it(`still rejects invalid JSON after patching`, () => {
     const affected = loadAffected()
     patchJsonSourcemap(affected)

@@ -62,9 +62,10 @@ export function patchJsonSourcemap(mod: unknown): boolean {
     }
     // Keep plain-JSON semantics: invalid JSON (that JSON5 would accept) still throws,
     // and `data` comes from JSON.parse exactly as before. Only the pointers are
-    // computed with the JSON5 grammar.
+    // computed with the JSON5 grammar. The reviver is not passed on: the `data`
+    // computed there is discarded, so running the reviver again would be wasted work.
     const data = JSON.parse(input, reviver as Parameters<typeof JSON.parse>[1])
-    const result = originalParse(input, reviver, {
+    const result = originalParse(input, undefined, {
       ...options,
       dialect: `JSON5`,
     }) as Record<string, unknown>
