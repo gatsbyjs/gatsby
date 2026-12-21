@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.16.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-remark-graphviz@5.16.0...gatsby-remark-graphviz@5.16.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **gatsby-remark-graphviz:** remove stray console.log ([#39436](https://github.com/gatsbyjs/gatsby/issues/39436)) ([dabbe47](https://github.com/gatsbyjs/gatsby/commit/dabbe47c8f8e9250d4b89e72d3baa33c36520211))
+* reset package versions to last published stable ([015fb77](https://github.com/gatsbyjs/gatsby/commit/015fb77551e9936c4a37468c273fe6fe02323794))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * babel-preset-gatsby-package bumped from ^3.16.0 to ^3.16.1
+  * peerDependencies
+    * gatsby bumped from ^5.0.0-next to ^5.16.2
+
 ## [5.16.0](https://github.com/gatsbyjs/gatsby/commits/gatsby-remark-graphviz@5.16.0/packages/gatsby-remark-graphviz) (2026-01-26)
 
 [🧾 Release notes](https://www.gatsbyjs.com/docs/reference/release-notes/v5.16)

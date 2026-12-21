@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.16.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-transformer-sharp@5.16.0...gatsby-transformer-sharp@5.16.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* reset package versions to last published stable ([015fb77](https://github.com/gatsbyjs/gatsby/commit/015fb77551e9936c4a37468c273fe6fe02323794))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * gatsby-plugin-utils bumped from ^4.16.0 to ^4.16.1
+  * devDependencies
+    * babel-preset-gatsby-package bumped from ^3.16.0 to ^3.16.1
+  * peerDependencies
+    * gatsby bumped from ^5.0.0-next to ^5.16.2
+    * gatsby-plugin-sharp bumped from ^5.0.0-next to ^5.16.1
+
 ## [5.16.0](https://github.com/gatsbyjs/gatsby/commits/gatsby-transformer-sharp@5.16.0/packages/gatsby-transformer-sharp) (2026-01-26)
 
 [🧾 Release notes](https://www.gatsbyjs.com/docs/reference/release-notes/v5.16)
