@@ -89,19 +89,21 @@ export function patchJsonSourcemap(mod: unknown): boolean {
 }
 
 /**
- * Patches every copy of `@mischnic/json-sourcemap` that the Parcel packages used by
- * Gatsby would load. Safe to call repeatedly; never throws.
+ * Patches the copy of `@mischnic/json-sourcemap` that `@parcel/core` loads. Safe to
+ * call repeatedly; never throws.
+ *
+ * Only `@parcel/core` parses plain JSON with it (package.json in `TargetRequest` and
+ * `EntryRequest`). `@parcel/diagnostic` also depends on json-sourcemap, but its only
+ * call (`generateJSONCodeHighlights`) always passes `dialect: "JSON5"`, which is not
+ * affected, so its copy does not need patching.
  */
 export function applyJsonSourcemapShim(): void {
-  const requireFromGatsby = createRequire(__filename)
-  for (const parcelPackage of [`@parcel/core`, `@parcel/diagnostic`]) {
-    try {
-      const requireFromParcel = createRequire(
-        requireFromGatsby.resolve(parcelPackage)
-      )
-      patchJsonSourcemap(requireFromParcel(`@mischnic/json-sourcemap`))
-    } catch {
-      // package layout we do not recognize: leave Parcel untouched
-    }
+  try {
+    const requireFromParcel = createRequire(
+      createRequire(__filename).resolve(`@parcel/core`)
+    )
+    patchJsonSourcemap(requireFromParcel(`@mischnic/json-sourcemap`))
+  } catch {
+    // package layout we do not recognize: leave Parcel untouched
   }
 }
