@@ -121,7 +121,7 @@ describe(`json-sourcemap shim`, () => {
     expect(() => patchJsonSourcemap(frozen)).toThrow()
   })
 
-  it(`applies to the copy Parcel loads without throwing`, () => {
+  it(`doesn't break the copy Parcel loads`, () => {
     expect(() => applyJsonSourcemapShim()).not.toThrow()
     // the repo lockfile gives Parcel a healthy copy: nothing patched, nothing failed
     expect(reporter.verbose).not.toHaveBeenCalled()
