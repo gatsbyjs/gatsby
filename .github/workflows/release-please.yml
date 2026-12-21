@@ -45,11 +45,12 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      # `check-latest` also picks up an npm new enough for trusted publishing
+      # `check-latest` also picks up an npm new enough for trusted publishing.
+      # No dependency cache: this job can publish, so it shouldn't restore
+      # anything another workflow run could have written.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-          cache: yarn
           check-latest: true
           registry-url: "https://registry.npmjs.org"
       # `prebootstrap` runs a plain `yarn`, which would quietly update the lockfile.
