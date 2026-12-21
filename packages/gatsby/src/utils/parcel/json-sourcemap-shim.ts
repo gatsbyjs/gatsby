@@ -1,4 +1,5 @@
 import { createRequire } from "module"
+import reporter from "gatsby-cli/lib/reporter"
 
 /**
  * Workaround for `Undefined dialect json specified` thrown from Parcel.
@@ -37,7 +38,8 @@ function isUndefinedDialectError(e: unknown): boolean {
 
 /**
  * Patches a loaded `@mischnic/json-sourcemap` module in place if it is affected.
- * Returns true when the module was patched by this call.
+ * Returns true when the module was patched by this call, false when it needs no patch.
+ * Throws when the module is affected but its `parse` could not be replaced.
  */
 export function patchJsonSourcemap(mod: unknown): boolean {
   const jsonSourcemap = mod as IJsonSourcemapModule | undefined
@@ -73,19 +75,18 @@ export function patchJsonSourcemap(mod: unknown): boolean {
   }
   shimmedParses.add(parse)
 
-  try {
-    // json-sourcemap's export is a configurable getter (Parcel-bundled CJS), so it has
-    // to be redefined rather than assigned. Parcel reads `.parse` on every call.
-    Object.defineProperty(jsonSourcemap, `parse`, {
-      value: parse,
-      configurable: true,
-      enumerable: true,
-      writable: true,
-    })
-  } catch {
-    return false
+  // json-sourcemap's export is a configurable getter (Parcel-bundled CJS), so it has
+  // to be redefined rather than assigned. Parcel reads `.parse` on every call.
+  Object.defineProperty(jsonSourcemap, `parse`, {
+    value: parse,
+    configurable: true,
+    enumerable: true,
+    writable: true,
+  })
+  if (jsonSourcemap?.parse !== parse) {
+    throw new Error(`json-sourcemap's \`parse\` export could not be replaced`)
   }
-  return jsonSourcemap?.parse === parse
+  return true
 }
 
 /**
@@ -102,8 +103,18 @@ export function applyJsonSourcemapShim(): void {
     const requireFromParcel = createRequire(
       createRequire(__filename).resolve(`@parcel/core`)
     )
-    patchJsonSourcemap(requireFromParcel(`@mischnic/json-sourcemap`))
-  } catch {
-    // package layout we do not recognize: leave Parcel untouched
+    if (patchJsonSourcemap(requireFromParcel(`@mischnic/json-sourcemap`))) {
+      reporter.verbose(
+        `Patched @mischnic/json-sourcemap loaded by @parcel/core to work around "Undefined dialect json specified"`
+      )
+    }
+  } catch (e) {
+    // package layout we do not recognize: leave Parcel untouched, but leave a trace
+    // in case Parcel later fails with "Undefined dialect json specified"
+    reporter.verbose(
+      `Could not apply the "Undefined dialect json specified" workaround to @mischnic/json-sourcemap loaded by @parcel/core: ${
+        e instanceof Error ? e.message : String(e)
+      }`
+    )
   }
 }

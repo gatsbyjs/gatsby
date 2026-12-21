@@ -1,8 +1,15 @@
 import { createRequire } from "module"
+import reporter from "gatsby-cli/lib/reporter"
 import {
   patchJsonSourcemap,
   applyJsonSourcemapShim,
 } from "../json-sourcemap-shim"
+
+jest.mock(`gatsby-cli/lib/reporter`, () => {
+  return {
+    verbose: jest.fn(),
+  }
+})
 
 const PACKAGE_JSON = `{
 \t"name": "site",
@@ -109,8 +116,15 @@ describe(`json-sourcemap shim`, () => {
     ).toBe(false)
   })
 
+  it(`throws when an affected module's parse cannot be replaced`, () => {
+    const frozen = Object.freeze({ parse: loadAffected().parse })
+    expect(() => patchJsonSourcemap(frozen)).toThrow()
+  })
+
   it(`applies to the copy Parcel loads without throwing`, () => {
     expect(() => applyJsonSourcemapShim()).not.toThrow()
+    // the repo lockfile gives Parcel a healthy copy: nothing patched, nothing failed
+    expect(reporter.verbose).not.toHaveBeenCalled()
     // the copy @parcel/core resolves (outside jest's module registry) must still work
     const requireFromParcel = createRequire(require.resolve(`@parcel/core`))
     const { parse } = requireFromParcel(`@mischnic/json-sourcemap`)
