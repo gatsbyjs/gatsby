@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.16.1](https://github.com/gatsbyjs/gatsby/compare/create-gatsby@3.16.0...create-gatsby@3.16.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* reset package versions to last published stable ([015fb77](https://github.com/gatsbyjs/gatsby/commit/015fb77551e9936c4a37468c273fe6fe02323794))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * gatsby-plugin-utils bumped from ^4.16.0 to ^4.16.1
+
 ## [3.16.0](https://github.com/gatsbyjs/gatsby/commits/create-gatsby@3.16.0/packages/create-gatsby) (2026-01-26)
 
 [🧾 Release notes](https://www.gatsbyjs.com/docs/reference/release-notes/v5.16)

@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.16.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-core-utils@4.16.0...gatsby-core-utils@4.16.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** update dependency ci-info to v4 ([#39461](https://github.com/gatsbyjs/gatsby/issues/39461)) ([96f9dc9](https://github.com/gatsbyjs/gatsby/commit/96f9dc94e0e82d846434b5d20b9a72a154a5bbd0))
+* reset package versions to last published stable ([015fb77](https://github.com/gatsbyjs/gatsby/commit/015fb77551e9936c4a37468c273fe6fe02323794))
+* use `node:module#createRequire` directly ([#39688](https://github.com/gatsbyjs/gatsby/issues/39688)) ([522a149](https://github.com/gatsbyjs/gatsby/commit/522a1499b6026ebce898bff3158b175d5ca08444))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * babel-preset-gatsby-package bumped from ^3.16.0 to ^3.16.1
+
 ## [4.16.0](https://github.com/gatsbyjs/gatsby/commits/gatsby-core-utils@4.16.0/packages/gatsby-core-utils) (2026-01-26)
 
 [🧾 Release notes](https://www.gatsbyjs.com/docs/reference/release-notes/v5.16)
