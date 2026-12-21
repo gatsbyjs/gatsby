@@ -9,6 +9,12 @@
  *
  * npm accepts publishes only from that workflow, via trusted publishing.
  *
+ * New packages: trusted publishing cannot do a package's first publish, since
+ * a trusted publisher can only be configured on a package that already exists
+ * on npm. Publish a brand-new package once by hand, then add this repository
+ * and `release-please.yml` as its trusted publisher on npmjs.com. Until then,
+ * publishing fails on it and stops, leaving everything after it unpublished.
+ *
  * Deciding what to publish by asking the registry (rather than parsing the
  * commit message or reading tags) keeps this idempotent: a release that fails
  * halfway through - or a package that was rate limited - is fixed by re-running,
