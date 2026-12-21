@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
-  "bootstrap-sha": "aea34d80b48583f36894eae89de0b90581201c6b",
-  "last-release-sha": "aea34d80b48583f36894eae89de0b90581201c6b",
+  "bootstrap-sha": "ede00a5adff7f494bcfd3d14f6ed54ea942986c1",
+  "last-release-sha": "ede00a5adff7f494bcfd3d14f6ed54ea942986c1",
   "include-component-in-tag": true,
   "include-v-in-tag": false,
   "tag-separator": "@",
