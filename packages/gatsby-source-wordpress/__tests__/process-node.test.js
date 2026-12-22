@@ -37,6 +37,38 @@ test(`HTML image transformation regex matches images`, async () => {
   expect(imgTagMatches.length).toBe(3)
 })
 
+describe(`getImgTagMatches with pre and code tags`, () => {
+  // the regexes run on a stringified node, so quotes and newlines are escaped
+  const getMatchedImages = content =>
+    getImgTagMatches({ nodeString: JSON.stringify({ content }) }).map(
+      ({ match }) => match
+    )
+
+  const image = `<img src='/image.jpg' />`
+
+  test.each([
+    [`bare code tags`, `<code>a</code>${image}<code>b</code>`],
+    [`bare pre tags`, `<pre>a</pre>${image}<pre>b</pre>`],
+    [`empty code tags`, `<code></code>${image}<code>b</code>`],
+    [`empty pre tags`, `<pre class="x"></pre>${image}<pre>b</pre>`],
+    [`tags starting with "pre"`, `<preview>a</preview>${image}<pre>b</pre>`],
+    [`tags starting with "code"`, `<code-x>a</code-x>${image}<code>b</code>`],
+  ])(`matches images between %s`, (_, content) => {
+    expect(getMatchedImages(content)).toEqual([image])
+  })
+
+  test.each([
+    [`code`, `<code>${image}</code>`],
+    [`code with attributes`, `<code class="x">${image}</code>`],
+    [`pre`, `<pre>${image}</pre>`],
+    [`pre with attributes`, `<pre class="x">\n${image}\n</pre>`],
+    [`pre with a newline in the tag`, `<pre\nclass="x">${image}</pre>`],
+    [`nested pre and code`, `<pre><code>${image}</code>${image}</pre>`],
+  ])(`ignores images inside %s`, (_, content) => {
+    expect(getMatchedImages(content)).toEqual([])
+  })
+})
+
 test(`HTML link transformation regex matches links`, withGlobalStore(async () => {
   const nodeString = `<a href=\\"https://${wpUrl}/wp-content/uploads/2020/01/©SDM-Yep-©Hi-000-Header.jpg\\" />Not a transformable link</a>
 
