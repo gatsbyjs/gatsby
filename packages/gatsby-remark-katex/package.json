@@ -19,6 +19,7 @@
     "babel-preset-gatsby-package": "^3.16.1",
     "cross-env": "^7.0.3",
     "katex": "^0.16.21",
+    "katex-0.18": "npm:katex@0.18.4",
     "remark": "^13.0.0"
   },
   "homepage": "https://github.com/gatsbyjs/gatsby/tree/master/packages/gatsby-remark-katex#readme",
@@ -32,7 +33,7 @@
   "main": "index.js",
   "peerDependencies": {
     "gatsby": "^5.0.0-next",
-    "katex": "^0.13.3"
+    "katex": "^0.13.3 || ^0.16.21 || >=0.18.2 <0.18.5"
   },
   "repository": {
     "type": "git",
