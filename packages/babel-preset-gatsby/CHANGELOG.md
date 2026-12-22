@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.16.1](https://github.com/gatsbyjs/gatsby/compare/babel-preset-gatsby@3.16.0...babel-preset-gatsby@3.16.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* reset package versions to last published stable ([#39684](https://github.com/gatsbyjs/gatsby/issues/39684)) ([58851bc](https://github.com/gatsbyjs/gatsby/commit/58851bc7e255e338f583bc631cf53cdb8a428393))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * gatsby-core-utils bumped from ^4.16.0 to ^4.16.1
+    * gatsby-legacy-polyfills bumped from ^3.16.0 to ^3.16.1
+  * devDependencies
+    * babel-preset-gatsby-package bumped from ^3.16.0 to ^3.16.1
+
 ## [3.16.0](https://github.com/gatsbyjs/gatsby/commits/babel-preset-gatsby@3.16.0/packages/babel-preset-gatsby) (2026-01-26)
 
 [🧾 Release notes](https://www.gatsbyjs.com/docs/reference/release-notes/v5.16)
