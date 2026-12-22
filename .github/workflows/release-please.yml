@@ -48,11 +48,14 @@ jobs:
       # `check-latest` also picks up an npm new enough for trusted publishing.
       # No dependency cache: this job can publish, so it shouldn't restore
       # anything another workflow run could have written.
+      # No `registry-url` either: npm's default registry is npmjs.org, and
+      # trusted publishing needs no token in an .npmrc. setup-node would write
+      # `_authToken=${NODE_AUTH_TOKEN}`, which yarn 1 refuses to run with while
+      # that variable is undefined.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           check-latest: true
-          registry-url: "https://registry.npmjs.org"
       # `prebootstrap` runs a plain `yarn`, which would quietly update the lockfile.
       # Install up front so a drifted lockfile fails the job instead.
       - name: Install dependencies
