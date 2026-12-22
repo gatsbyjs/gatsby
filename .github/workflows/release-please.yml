@@ -41,6 +41,13 @@ jobs:
     permissions:
       contents: read
       id-token: write # npm trusted publishing (OIDC)
+    env:
+      # `registry-url` makes setup-node write `_authToken=${NODE_AUTH_TOKEN}` to
+      # the .npmrc, and yarn 1 refuses to run if that variable is undefined
+      # (empty is fine). yarn runs in every step here, `npm publish` included
+      # (create-gatsby's and gatsby-plugin-image's `prepare` call it). No real
+      # token: npm's trusted publishing swaps in its OIDC token when publishing.
+      NODE_AUTH_TOKEN: ""
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
