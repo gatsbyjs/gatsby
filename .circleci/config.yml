@@ -1069,6 +1069,7 @@ workflows:
 
   # build-test filters integration and e2e tests out on master, so run the test
   # suite there every night. The starters jobs are not part of it.
+  # Add new test jobs here too.
   nightly-full-test:
     triggers:
       - schedule:
