@@ -3,6 +3,12 @@
 IS_CI="${CI:-false}"
 GREP_PATTERN=$1
 
+# A master build has nothing to compare against, so it would always skip.
+if [ "$IS_CI" = true ] && [ "$CIRCLE_BRANCH" = "master" ]; then
+  echo "Running on master; continuing."
+  exit 0
+fi
+
 if [ "$IS_CI" = true ]; then
   git config --local url."https://github.com/".insteadOf git@github.com:
   git config --local user.name "GatsbyJS Bot"

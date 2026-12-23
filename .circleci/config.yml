@@ -78,7 +78,7 @@ aliases:
         default: false
     steps:
       - checkout
-      - run: ./scripts/assert-changed-files.sh "packages/*|.circleci/*"
+      - run: ./scripts/assert-changed-files.sh "packages/*|.circleci/*|yarn.lock"
       - <<: *attach_to_bootstrap
       - when:
           condition: << parameters.npm_rebuild >>
@@ -221,7 +221,7 @@ commands:
         default: false
       trigger_pattern:
         type: string
-        default: "packages/*|.circleci/*|scripts/e2e-test.sh"
+        default: "packages/*|.circleci/*|scripts/e2e-test.sh|yarn.lock"
       test_path:
         type: string
       test_command:
@@ -528,7 +528,7 @@ jobs:
     executor: e2e<< parameters.e2e_executor_suffix >>
     steps:
       - checkout
-      - run: ./scripts/assert-changed-files.sh "packages/*|.circleci/*"
+      - run: ./scripts/assert-changed-files.sh "packages/*|.circleci/*|yarn.lock"
       - <<: *attach_to_bootstrap
       - run:
           command: mkdir -p /tmp/e2e-tests/
@@ -602,7 +602,7 @@ jobs:
     executor: e2e<< parameters.e2e_executor_suffix >>
     steps:
       - checkout
-      - run: ./scripts/assert-changed-files.sh "packages/*|.circleci/*"
+      - run: ./scripts/assert-changed-files.sh "packages/*|.circleci/*|yarn.lock"
       - <<: *attach_to_bootstrap
       - run:
           command: mkdir -p /tmp/e2e-tests/
