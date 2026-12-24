@@ -11,7 +11,7 @@
     "gatsby-core-utils": "^4.16.1",
     "gatsby-plugin-utils": "^4.16.1",
     "semver": "^7.5.3",
-    "sharp": "^0.32.6"
+    "sharp": "^0.35.0"
   },
   "devDependencies": {
     "@babel/cli": "^7.20.7",
