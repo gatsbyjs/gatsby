@@ -3,7 +3,13 @@ import os from "os"
 import childProcess from "child_process"
 
 function exec(command: string): string {
-  const output = childProcess.execSync(command, { encoding: `utf8` })
+  const output = childProcess.execSync(command, {
+    encoding: `utf8`,
+    // Suppress stderr so a missing/blocked binary (e.g. the removed WMIC)
+    // cannot leak shell error text ("'WMIC' is not recognized...") into
+    // Gatsby's console output.
+    stdio: [`ignore`, `pipe`, `ignore`],
+  })
   return output
 }
 
@@ -36,13 +42,17 @@ export function getPhysicalCpuCount(): number {
     }
 
     if (platform === `win32`) {
-      const output = exec(`WMIC CPU Get NumberOfCores`)
-      return output
-        .replace(/\r/g, ``)
-        .split(`\n`)
-        .map(line => Number(line))
-        .filter(value => !isNaN(value))
-        .reduce((sum, number) => sum + number, 0)
+      // WMIC is deprecated and has been removed from Windows 11
+      // (24H2, 25H2, 26H1, and fully removed for all users in the
+      // September update). Use the supported PowerShell CIM cmdlet instead,
+      // which exposes the same Win32_Processor.NumberOfCores data.
+      const output = exec(
+        `powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance Win32_Processor | Measure-Object -Property NumberOfCores -Sum).Sum"`
+      )
+      const total = Number(output.trim())
+      if (!isNaN(total) && total > 0) {
+        return total
+      }
     }
   } catch (err) {
     // carry on
