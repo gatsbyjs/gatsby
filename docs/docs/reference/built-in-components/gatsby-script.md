@@ -116,7 +116,7 @@ import { Script, ScriptStrategy } from "gatsby"
 
 ### Post hydrate strategy (default)
 
-The `post-hydrate` strategy is the **default** loading strategy and will be used if you do not specificy a `strategy` attribute.
+The `post-hydrate` strategy is the **default** loading strategy and will be used if you do not specify a `strategy` attribute.
 
 The advantage of this strategy is that you have the ability to declare that your script should start loading _after_ [hydration](/docs/conceptual/react-hydration/). This is impactful because hydration is what makes your page interactive, and by using regular `<script>` tags (even with `async` or `defer` applied), you run the risk of your script being loaded in parallel with the framework JavaScript that hydrates your page.
 
@@ -182,7 +182,7 @@ All URLs provided to the Gatsby `<Script>` component with the `off-main-thread` 
 
 The reason for this is many third-party scripts [require a proxy to work in Partytown](https://partytown.builder.io/proxying-requests), so Gatsby includes built-in proxy functionality to make this easier.
 
-To keep the proxy secure, you must define the absolute URLs you want proxied in your Gatsby config with the `partytownProxiedURLs` key. If you do not do this, the the request will 404.
+To keep the proxy secure, you must define the absolute URLs you want proxied in your Gatsby config with the `partytownProxiedURLs` key. If you do not do this, the request will 404.
 
 Here's how you would do that for the Google Analytics example above:
 
