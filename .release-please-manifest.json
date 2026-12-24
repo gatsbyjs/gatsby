@@ -4,7 +4,7 @@
   "packages/babel-preset-gatsby-package": "3.16.1",
   "packages/create-gatsby": "3.16.1",
   "packages/gatsby": "5.16.2",
-  "packages/gatsby-adapter-netlify": "1.4.1",
+  "packages/gatsby-adapter-netlify": "1.4.2",
   "packages/gatsby-cli": "5.16.1",
   "packages/gatsby-codemods": "4.16.1",
   "packages/gatsby-core-utils": "4.16.1",

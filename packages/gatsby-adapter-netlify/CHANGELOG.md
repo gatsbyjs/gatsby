@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [1.4.2](https://github.com/gatsbyjs/gatsby/compare/gatsby-adapter-netlify@1.4.1...gatsby-adapter-netlify@1.4.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **gatsby-adapter-netlify:** downgrade @netlify/cache-utils to v5 to fix builds without a cache ([#39738](https://github.com/gatsbyjs/gatsby/issues/39738)) ([6f52ce5](https://github.com/gatsbyjs/gatsby/commit/6f52ce5fc2aad720473a8950da6f501ade0c2e59))
+
 ## [1.4.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-adapter-netlify@1.4.0...gatsby-adapter-netlify@1.4.1) (2026-12-22)
 
 
