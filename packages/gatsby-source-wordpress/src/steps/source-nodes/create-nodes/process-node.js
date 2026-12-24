@@ -447,9 +447,9 @@ export const getImgTagMatches = ({ nodeString }) =>
     /<img([\w\W]+?)[\/]?>/gim,
     nodeString
       // we don't want to match images inside pre
-      .replace(/<pre([\w\W]+?)[\/]?>(?:(?!<\/pre>).)+(<\/pre>)/gim, ``)
+      .replace(/<pre(?![\w-])[^>]*>[\w\W]*?<\/pre>/gim, ``)
       // and code tags, so temporarily remove those tags and everything inside them
-      .replace(/<code([\w\W]+?)[\/]?>(?:(?!<\/code>).)+(<\/code>)/gim, ``)
+      .replace(/<code(?![\w-])[^>]*>[\w\W]*?<\/code>/gim, ``)
   )
 
 export const replaceNodeHtmlImages = async ({
