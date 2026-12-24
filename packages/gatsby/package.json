@@ -104,7 +104,7 @@
     "gatsby-react-router-scroll": "^6.16.1",
     "gatsby-script": "^2.16.1",
     "gatsby-worker": "^2.16.1",
-    "glob": "^7.2.3",
+    "glob": "^10.0.0",
     "globby": "^11.1.0",
     "got": "^11.8.6",
     "graphql": "^16.7.1",
