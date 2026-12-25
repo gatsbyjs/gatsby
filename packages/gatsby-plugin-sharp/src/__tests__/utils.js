@@ -201,6 +201,28 @@ describe(`calculateImageSizes (fullWidth & constrained)`, () => {
     expect(sizes).toEqual([50, 70, 150, 250, 1200])
   })
 
+  it.each([
+    [sharp.fit.contain, 400, [600, 900, 1200, 2000]],
+    [sharp.fit.contain, 1600, [600, 800]],
+    [sharp.fit.cover, 400, [600, 800]],
+  ])(
+    `should account for padding when selecting %s breakpoints at height %i`,
+    (fit, height, expected) => {
+      const { sizes } = calculateImageSizes({
+        layout: `fullWidth`,
+        width: 800,
+        height,
+        breakpoints: [600, 900, 1200, 2400],
+        transformOptions: { fit },
+        file,
+        imgDimensions: { width: 800, height: 1000 },
+        reporter,
+      })
+
+      expect(sizes).toEqual(expected)
+    }
+  )
+
   it(`should add the original width instead of larger breakpoints`, () => {
     const breakpoints = [
       50,

@@ -171,14 +171,20 @@ export function responsiveImageSizes({
   width = Math.round(width)
 
   if (breakpoints?.length > 0) {
-    sizes = breakpoints.filter(size => size <= imgDimensions.width)
+    // With contain, side padding can make the output wider than the source
+    // without enlarging the image itself.
+    const maxWidth =
+      fit === sharp.fit.contain
+        ? Math.max(
+            imgDimensions.width,
+            Math.floor(imgDimensions.height * aspectRatio)
+          )
+        : imgDimensions.width
+    sizes = breakpoints.filter(size => size <= maxWidth)
 
-    // If a larger breakpoint has been filtered-out, add the actual image width instead
-    if (
-      sizes.length < breakpoints.length &&
-      !sizes.includes(imgDimensions.width)
-    ) {
-      sizes.push(imgDimensions.width)
+    // Keep the largest unscaled size if a larger breakpoint was filtered out.
+    if (sizes.length < breakpoints.length && !sizes.includes(maxWidth)) {
+      sizes.push(maxWidth)
     }
   } else {
     sizes = densities.map(density => Math.round(density * width))
