@@ -186,7 +186,9 @@ for (const { descriptor, inlineScriptType } of typesOfInlineScripts) {
 
       it(`should load only once if the page is revisited via browser back/forward buttons after Gatsby link navigation`, () => {
         cy.visit(page.navigation).waitForRouteChange()
-        cy.get(`a[href="${page.target}"][id=gatsby-link]`).click()
+        cy.get(`a[href="${page.target}"][id=gatsby-link]`)
+          .click()
+          .waitForRouteChange()
         cy.go(`back`).waitForRouteChange()
         cy.go(`forward`).waitForRouteChange()
 
