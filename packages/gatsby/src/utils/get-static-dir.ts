@@ -4,6 +4,33 @@ import nodePath from "path"
 import { store } from "../redux"
 
 /**
+ * Check if a file is the same as when it was last copied. Copies keep the
+ * modified time of the original, so that has to match. Updating a package can
+ * change a file without changing that time, but it does change the ctime.
+ */
+const isAlreadyCopied = async (
+  source: string,
+  destination: string
+): Promise<boolean> => {
+  try {
+    const [original, copy] = await Promise.all([
+      fs.stat(source),
+      fs.stat(destination),
+    ])
+    return (
+      original.isFile() &&
+      copy.isFile() &&
+      original.size === copy.size &&
+      original.mode === copy.mode &&
+      original.mtime.getTime() === copy.mtime.getTime() &&
+      original.ctimeMs <= copy.ctimeMs
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
  * copyStaticDirs
  * --
  * Copy files from the static directory to the public directory
@@ -26,7 +53,12 @@ export const copyStaticDirs = async (): Promise<void> => {
   // One directory at a time, as they can contain the same files
   for (const staticDir of staticDirs) {
     if (await fs.pathExists(staticDir)) {
-      await fs.copy(staticDir, publicDir, { dereference: true })
+      await fs.copy(staticDir, publicDir, {
+        dereference: true,
+        preserveTimestamps: true,
+        filter: async (source, destination) =>
+          !(await isAlreadyCopied(source, destination)),
+      })
     }
   }
 }

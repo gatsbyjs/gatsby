@@ -86,4 +86,61 @@ describe(`copyStaticDirs`, () => {
 
     expect(await fs.pathExists(path.join(site, `public`))).toBe(false)
   })
+
+  describe(`when the files were copied before`, () => {
+    const time = new Date(`2020-01-01T00:00:00Z`)
+    let original: string
+    let copy: string
+
+    beforeEach(async () => {
+      original = path.join(site, `static`, `file.txt`)
+      copy = path.join(site, `public`, `file.txt`)
+      await fs.outputFile(original, `before`)
+      await fs.utimes(original, time, time)
+      await copyStaticDirs()
+    })
+
+    it(`doesn't copy a file that is the same`, async () => {
+      const { ctimeMs } = await fs.stat(copy)
+
+      await copyStaticDirs()
+
+      expect((await fs.stat(copy)).ctimeMs).toBe(ctimeMs)
+    })
+
+    it(`copies a file that changed`, async () => {
+      await fs.writeFile(original, `after!`)
+
+      await copyStaticDirs()
+
+      expect(await readPublic(`file.txt`)).toBe(`after!`)
+    })
+
+    it(`copies a file that changed but has the same size and modified time`, async () => {
+      // Make sure that the ctime is different
+      await new Promise(resolve => setTimeout(resolve, 20))
+      await fs.writeFile(original, `after!`)
+      await fs.utimes(original, time, time)
+
+      await copyStaticDirs()
+
+      expect(await readPublic(`file.txt`)).toBe(`after!`)
+    })
+
+    it(`copies a file again if its copy was changed`, async () => {
+      await fs.writeFile(copy, `edited`)
+
+      await copyStaticDirs()
+
+      expect(await readPublic(`file.txt`)).toBe(`before`)
+    })
+
+    it(`uses the site's file if a plugin's file has the same size`, async () => {
+      await fs.outputFile(path.join(plugin, `static`, `file.txt`), `plugin`)
+
+      await copyStaticDirs()
+
+      expect(await readPublic(`file.txt`)).toBe(`before`)
+    })
+  })
 })
