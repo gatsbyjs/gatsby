@@ -6,6 +6,7 @@ import reporter from "gatsby-cli/lib/reporter"
 import { WorkerPool } from "gatsby-worker"
 import { ensureDir, emptyDir, existsSync, remove, readdir } from "fs-extra"
 import { isNearMatch } from "../is-near-match"
+import { applyJsonSourcemapShim } from "./json-sourcemap-shim"
 
 export const COMPILED_CACHE_DIR = `.cache/compiled`
 export const PARCEL_CACHE_DIR = `.cache/.parcel-cache`
@@ -29,6 +30,8 @@ function exponentialBackoff(retry: number): Promise<void> {
  * @see {@link https://parceljs.org/features/targets/}
  */
 export function constructParcel(siteRoot: string, cache?: Cache): Parcel {
+  applyJsonSourcemapShim()
+
   return new Parcel({
     entries: [
       `${siteRoot}/${gatsbyFileRegex}`,

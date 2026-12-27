@@ -6,8 +6,12 @@
 ## Install
 
 ```shell
-npm install gatsby-transformer-remark gatsby-remark-katex katex
+npm install gatsby-transformer-remark gatsby-remark-katex katex@0.18.4
 ```
+
+KaTeX `0.18.5` and later are not supported, because they require Node.js 22.12 and Gatsby supports Node.js 18. `0.18.4` is the newest supported version.
+
+Since `0.18`, KaTeX prefixes its internal CSS classes (for example, `base` is now `katex-base`). When upgrading from an older version, update any custom styles that target them, and load the stylesheet from the same KaTeX version.
 
 ## How to use
 
