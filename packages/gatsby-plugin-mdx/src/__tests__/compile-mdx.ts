@@ -25,7 +25,9 @@ describe(`compiles MDX`, () => {
     `keeps the asset prefix out of page links with public path "%s"`,
     async (publicPath, pathPrefix, expected) => {
       const api = mockGatsbyApi()
-      api.store.getState = () => ({ config: { assetPrefix, pathPrefix } })
+      api.store.getState = jest.fn().mockReturnValue({
+        config: { assetPrefix, pathPrefix },
+      })
       const remarkPlugin = jest.fn()
 
       const result = await compileMDXWithCustomOptions(
