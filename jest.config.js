@@ -110,6 +110,7 @@ const esModules = [
   `remark-parse`,
   `remark-rehype`,
   `remark-stringify`,
+  `remark-unwrap-images`,
   `responselike`,
   `space-separated-tokens`,
   `stringify-entities`,

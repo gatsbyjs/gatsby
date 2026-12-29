@@ -70,11 +70,12 @@ export const enhanceMdxOptions: EnhanceMdxOptions = async (
   // Otherwise remark-unwrap-images would operate on the already transformed images
   options.mdxOptions.remarkPlugins.push(remarkUnwrapImages)
 
-  // Inject Gatsby path prefix if needed
-  if (helpers.pathPrefix) {
+  // Gatsby's public path includes the asset prefix, which doesn't apply to page links.
+  const basePath = config.assetPrefix ? config.pathPrefix : helpers.pathPrefix
+  if (helpers.pathPrefix && basePath) {
     options.mdxOptions.remarkPlugins.push([
       remarkPathPlugin,
-      { pathPrefix: helpers.pathPrefix },
+      { pathPrefix: basePath },
     ])
   }
 
