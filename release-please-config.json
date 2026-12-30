@@ -34,7 +34,14 @@
       "component": "gatsby-codemods"
     },
     "packages/gatsby-core-utils": {
-      "component": "gatsby-core-utils"
+      "component": "gatsby-core-utils",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "/packages/gatsby-transformer-screenshot/lambda/package.json",
+          "jsonpath": "$.dependencies['gatsby-core-utils']"
+        }
+      ]
     },
     "packages/gatsby-cypress": {
       "component": "gatsby-cypress"
@@ -304,7 +311,8 @@
       "component": "gatsby-transformer-remark"
     },
     "packages/gatsby-transformer-screenshot": {
-      "component": "gatsby-transformer-screenshot"
+      "component": "gatsby-transformer-screenshot",
+      "exclude-paths": ["packages/gatsby-transformer-screenshot/lambda"]
     },
     "packages/gatsby-transformer-sharp": {
       "component": "gatsby-transformer-sharp"
