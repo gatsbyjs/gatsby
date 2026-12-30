@@ -1,7 +1,7 @@
 {
   "name": "gatsby-worker",
   "description": "Utility to create worker pools",
-  "version": "2.16.1",
+  "version": "2.16.2",
   "author": "Michal Piechowiak<misiek.piechowiak@gmail.com>",
   "bugs": {
     "url": "https://github.com/gatsbyjs/gatsby/issues"
