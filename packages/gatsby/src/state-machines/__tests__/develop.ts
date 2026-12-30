@@ -8,6 +8,7 @@ const actions = {
   assignServiceResult: jest.fn(),
   callApi: jest.fn(),
   finishParentSpan: jest.fn(),
+  flushQueryDependencies: jest.fn(),
   saveDbState: jest.fn(),
   logError: jest.fn(),
   panic: jest.fn(),
@@ -117,6 +118,21 @@ describe(`the top-level develop state machine`, () => {
     service.send(`ADD_NODE_MUTATION`, { payload })
     expect(service.state.context.nodesMutatedDuringQueryRun).toBeTruthy()
     expect(actions.callApi).toHaveBeenCalled()
+  })
+
+  it(`records pending query dependencies before running a node mutation during query running`, () => {
+    const service = interpret(machine)
+    service.start()
+    service.send(`done.invoke.initialize`)
+    service.send(`done.invoke.initialize-data`)
+    service.send(`done.invoke.post-bootstrap`)
+    expect(actions.flushQueryDependencies).not.toHaveBeenCalled()
+
+    service.send(`ADD_NODE_MUTATION`, { payload: { foo: 1 } })
+    expect(actions.flushQueryDependencies).toHaveBeenCalledTimes(1)
+    expect(actions.flushQueryDependencies).toHaveBeenCalledBefore(
+      actions.callApi
+    )
   })
 
   it(`increments the recompile count if nodes were mutated during query running`, () => {
