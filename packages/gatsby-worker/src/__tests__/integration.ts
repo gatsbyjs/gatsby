@@ -5,6 +5,10 @@ import { MessagesFromChild, MessagesFromParent } from "./fixtures/test-child"
 
 jest.setTimeout(15000)
 
+function blockEventLoop(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
 describe(`gatsby-worker`, () => {
   let workerPool:
     | WorkerPool<
@@ -242,6 +246,27 @@ describe(`gatsby-worker`, () => {
       }
 
       await endWorkerPool()
+    })
+
+    it(`rejects the task when worker exits before the task is sent to it`, async () => {
+      if (!workerPool) {
+        fail(`worker pool not created`)
+      }
+
+      const results = Promise.allSettled(workerPool.all.sync(`.all sync`))
+      const ended = endWorkerPool()
+
+      // workers get ready and exit while we are blocked, so we only start
+      // sending them the task after they are already gone
+      blockEventLoop(800)
+
+      await ended
+      expect(await results).toEqual(
+        Array(numWorkers).fill({
+          status: `rejected`,
+          reason: new Error(`Worker exited before finishing task`),
+        })
+      )
     })
   })
 

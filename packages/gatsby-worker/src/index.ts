@@ -211,11 +211,18 @@ export class WorkerPool<
             return
           }
 
-          worker.send(msg, undefined, undefined, error => {
-            if (error && worker.connected) {
-              throw error
+          worker.send(
+            msg,
+            undefined,
+            undefined,
+            (error: NodeJS.ErrnoException | null) => {
+              // EPIPE means the worker is already gone, even if we weren't told
+              // that it disconnected yet. "exit" handler will reject its task.
+              if (error && error.code !== `EPIPE` && worker.connected) {
+                throw error
+              }
             }
-          })
+          )
         },
         kill: worker.kill.bind(worker),
         ready: new Promise<void>(resolve => {
