@@ -573,7 +573,7 @@ jobs:
           command: |
             echo -e 'unsafeHttpWhitelist:\n  - "localhost"' >> .yarnrc.yml
           working_directory: /tmp/e2e-tests/gatsby-pnp
-      - run: # Exempt locally published packages from Yarn's minimum release age gate
+      - run: # Exempt locally published packages and our external packages from Yarn's minimum release age gate
           command: yarn config set --json npmPreapprovedPackages "$(node ~/project/scripts/list-publishable-packages.js)"
           working_directory: /tmp/e2e-tests/gatsby-pnp
       - run: # Allow build scripts for packages that need them (Yarn 4 disables them by default)
