@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.16.3](https://github.com/gatsbyjs/gatsby/compare/gatsby@5.16.2...gatsby@5.16.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **gatsby:** update reach-router so quick navigations aren't missed ([#39748](https://github.com/gatsbyjs/gatsby/issues/39748)) ([e7b0916](https://github.com/gatsbyjs/gatsby/commit/e7b09165df4624afef02b7f710590fb14cafc856))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * gatsby-worker bumped from ^2.16.1 to ^2.16.2
+
 ## [5.16.2](https://github.com/gatsbyjs/gatsby/compare/gatsby@5.16.1...gatsby@5.16.2) (2026-12-22)
 
 
