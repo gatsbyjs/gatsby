@@ -26,6 +26,10 @@ export const LocationProvider = withErrorBoundary(
           })
         })
       })
+      // The location may have changed between rendering and listening
+      if (history.location !== context.location) {
+        setContext({ location: history.location })
+      }
       return () => {
         isCancelled = true
         unlisten()

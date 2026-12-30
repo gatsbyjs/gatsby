@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import React from "react"
 import ReactDomServer from "react-dom/server"
-import { render, fireEvent, screen } from "@testing-library/react"
+import { render, fireEvent, screen, waitFor } from "@testing-library/react"
 
 import {
   navigate,
@@ -592,6 +592,52 @@ describe("transitions", () => {
     await history.navigate("/annual-report")
     expect(asFragment()).toMatchSnapshot()
     expect(history.index === 1)
+  })
+})
+
+describe("navigating before the provider is listening", () => {
+  // Effects in children run before the provider's own effect, which is where
+  // it starts listening for changes.
+  const NavigateOnMount = ({ go }) => {
+    React.useEffect(() => {
+      go()
+    }, [go])
+    return null
+  }
+
+  const renderPages = (history, go) =>
+    render(
+      <LocationProvider history={history}>
+        <Router>
+          <Home path="/" />
+          <Dash path="/dash" />
+        </Router>
+        <NavigateOnMount go={go} />
+      </LocationProvider>
+    )
+
+  it("shows the new page after navigate()", async () => {
+    const history = createHistory(createMemorySource("/"))
+    const go = () => {
+      history.navigate("/dash")
+    }
+    const { container } = renderPages(history, go)
+    await waitFor(() => expect(container.textContent.trim()).toBe("Dash"))
+  })
+
+  it("shows the new page after going back", async () => {
+    const source = new EventTarget()
+    source.location = { pathname: "/dash" }
+    source.history = { state: null }
+    const history = createHistory(source)
+    // Gatsby listens to the history before it renders
+    history.listen(() => {})
+    const go = () => {
+      source.location = { pathname: "/" }
+      source.dispatchEvent(new Event("popstate"))
+    }
+    const { container } = renderPages(history, go)
+    await waitFor(() => expect(container.textContent.trim()).toBe("Home"))
   })
 })
 
