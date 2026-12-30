@@ -7,6 +7,7 @@ import {
 } from "xstate"
 import { IBuildContext } from "../../services"
 import { actions } from "../../redux/actions"
+import { createPageDependencyBatcher } from "../../redux/actions/add-page-dependency"
 import { listenForMutations } from "../../services/listen-for-mutations"
 import { DataLayerResult } from "../data-layer"
 import { saveState } from "../../redux/save-state"
@@ -87,6 +88,14 @@ export const setRecompiledFiles = assign<IBuildContext, AnyEventObject>(
 export const markNodesDirty = assign<IBuildContext>({
   nodesMutatedDuringQueryRun: true,
 })
+
+/**
+ * Query dependencies are recorded in batches. Write out pending ones before a node
+ * changes, so queries that already used that node are marked as dirty.
+ */
+export const flushQueryDependencies = (): void => {
+  createPageDependencyBatcher.flush()
+}
 
 export const markNodesClean = assign<IBuildContext>({
   nodesMutatedDuringQueryRun: false,
@@ -268,6 +277,7 @@ export const buildActions = {
   markSourceFilesClean,
   setRecompiledFiles,
   markNodesClean,
+  flushQueryDependencies,
   incrementRecompileCount,
   resetRecompileCount,
   panicBecauseOfInfiniteLoop,

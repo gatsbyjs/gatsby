@@ -132,7 +132,7 @@ const developConfig: MachineConfig<IBuildContext, any, AnyEventObject> = {
           actions: [forwardTo(`run-queries`), `markSourceFilesDirty`],
         },
         ADD_NODE_MUTATION: {
-          actions: [`markNodesDirty`, `callApi`],
+          actions: [`flushQueryDependencies`, `markNodesDirty`, `callApi`],
         },
         QUERY_RUN_REQUESTED: {
           actions: forwardTo(`run-queries`),

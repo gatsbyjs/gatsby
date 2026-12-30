@@ -18,6 +18,8 @@ export const FLAG_DIRTY_PAGE_CONTEXT = 0b1000
 export const FLAG_ERROR_EXTRACTION = 0b0001
 
 export const FLAG_RUNNING_INFLIGHT = 0b0001
+// data that the query depends on changed after the query started running
+export const FLAG_RUNNING_DATA_CHANGED = 0b0010
 
 const initialState = (): IGatsbyState["queries"] => {
   return {
@@ -211,14 +213,14 @@ export function queriesReducer(
       for (const queryId of queriesByNode) {
         const query = state.trackedQueries.get(queryId)
         if (query) {
-          query.dirty = setFlag(query.dirty, FLAG_DIRTY_DATA)
+          markDataDirty(query)
           state = trackDirtyQuery(state, queryId)
         }
       }
       for (const queryId of queriesByConnection) {
         const query = state.trackedQueries.get(queryId)
         if (query) {
-          query.dirty = setFlag(query.dirty, FLAG_DIRTY_DATA)
+          markDataDirty(query)
           state = trackDirtyQuery(state, queryId)
         }
       }
@@ -227,8 +229,11 @@ export function queriesReducer(
     case `PAGE_QUERY_RUN`: {
       const { path } = action.payload
       const query = registerQuery(state, path)
-      query.dirty = 0
-      query.running = 0 // TODO: also
+      // If data changed mid-run the result may be stale, so keep the query dirty
+      query.dirty = hasFlag(query.running, FLAG_RUNNING_DATA_CHANGED)
+        ? FLAG_DIRTY_DATA
+        : 0
+      query.running = 0
       return state
     }
     case `SET_PROGRAM_STATUS`: {
@@ -267,6 +272,13 @@ function setFlag(allFlags: number, flag: number, set = true): number {
     allFlags = 0
   }
   return set ? allFlags | flag : allFlags & ~flag
+}
+
+function markDataDirty(query: IQueryState): void {
+  query.dirty = setFlag(query.dirty, FLAG_DIRTY_DATA)
+  if (hasFlag(query.running, FLAG_RUNNING_INFLIGHT)) {
+    query.running = setFlag(query.running, FLAG_RUNNING_DATA_CHANGED)
+  }
 }
 
 export function hasFlag(allFlags: number, flag: number): boolean {
