@@ -28,14 +28,13 @@ const errorBoundaryContext = React.createContext({
 export function ErrorBoundaryContext({ children }) {
   const [error, setError] = React.useState()
   const componentDidCatch = React.useRef()
-  const ctx = React.useMemo(
-    () => ({
+  const ctx = React.useMemo(() => {
+    return {
       componentDidCatch,
       error,
       setError,
-    }),
-    [error]
-  )
+    }
+  }, [error])
   return (
     <errorBoundaryContext.Provider value={ctx}>
       <ErrorBoundary

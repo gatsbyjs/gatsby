@@ -1,4 +1,3 @@
-/* eslint-disable jsx-a11y/anchor-has-content */
 import * as React from "react"
 import PropTypes from "prop-types"
 import { navigate } from "./history"

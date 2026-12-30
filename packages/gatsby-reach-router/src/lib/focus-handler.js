@@ -1,15 +1,13 @@
 import * as React from "react"
 
-export const FocusHandler = ({ uri, location, component, ...domProps }) => {
-  return (
-    <FocusHandlerImpl
-      {...domProps}
-      component={component}
-      uri={uri}
-      location={location}
-    />
-  )
-}
+export const FocusHandler = ({ uri, location, component, ...domProps }) => (
+  <FocusHandlerImpl
+    {...domProps}
+    component={component}
+    uri={uri}
+    location={location}
+  />
+)
 
 let focusHandlerCount = 0
 

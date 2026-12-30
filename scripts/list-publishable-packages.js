@@ -17,10 +17,7 @@ const path = require(`path`)
 const rootPath = path.join(__dirname, `..`)
 
 // Packages we maintain and publish from their own repositories
-const externalPackages = [
-  `@gatsbyjs/reach-router`,
-  `@gatsbyjs/webpack-hot-middleware`,
-]
+const externalPackages = [`@gatsbyjs/webpack-hot-middleware`]
 
 getPackages(rootPath)
   .then(packages => {

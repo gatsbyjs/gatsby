@@ -1,3 +1,7 @@
+/**
+ * @jest-environment jsdom
+ */
+
 /* eslint-disable react/prop-types */
 import React from "react"
 import ReactDomServer from "react-dom/server"

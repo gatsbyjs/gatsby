@@ -1,0 +1,4 @@
+rules:
+  # Imported from its own repository: rewriting every string would bury the
+  # git blame that the import preserved
+  quotes: off

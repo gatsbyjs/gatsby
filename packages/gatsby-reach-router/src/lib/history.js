@@ -144,9 +144,7 @@ const canUseDOM = !!(
   window.document &&
   window.document.createElement
 )
-const getSource = () => {
-  return canUseDOM ? window : createMemorySource()
-}
+const getSource = () => (canUseDOM ? window : createMemorySource())
 
 const globalSource = getSource()
 const globalHistory = createHistory(globalSource)

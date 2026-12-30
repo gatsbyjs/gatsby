@@ -1,3 +1,7 @@
+/**
+ * @jest-environment jsdom
+ */
+
 import { createMemorySource, createHistory } from "../../lib/history"
 
 describe("createMemorySource", () => {

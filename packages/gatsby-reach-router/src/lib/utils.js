@@ -5,9 +5,8 @@ import { Redirect } from "./redirect"
 /**
  * startsWith(string, search) - Check if `string` starts with `search`
  */
-const startsWith = (string, search) => {
-  return string.substr(0, search.length) === search
-}
+const startsWith = (string, search) =>
+  string.substr(0, search.length) === search
 
 /**
  * pick(routes, uri)
