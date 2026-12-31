@@ -144,6 +144,7 @@ Select your distro:
 - [Ubuntu, Debian, and other apt based distros](#ubuntu-debian-and-other-apt-based-distros)
 - [Arch, Manjaro and other pacman based distros](#arch-manjaro-and-other-pacman-based-distros)
 - [Fedora, RedHat, and other dnf based distros](#fedora-redhat-and-other-dnf-based-distros)
+- [openSUSE, SLES, and other zypper based distros](#opensuse-sles-and-other-zypper-based-distros)
 
 <Announcement>
 
@@ -223,6 +224,35 @@ nvm --version
 ```
 
 3. Continue with the section: [Set default Node.js version](#set-default-nodejs-version)
+
+##### openSUSE, SLES, and other `zypper` based distros:
+
+1. Make sure your Linux distribution is ready to go, run an update and an upgrade:
+
+```shell
+sudo zypper refresh
+sudo zypper update
+```
+
+2. Install curl which allows you to transfer data and download additional dependencies:
+
+```shell
+sudo zypper install curl
+```
+
+3. After it finishes installing, download the latest nvm version:
+
+```shell
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.1/install.sh | bash
+```
+
+4. Confirm this has worked. The output should be a version number. (Note that you may have to reload your bash configuration. Close and restart the terminal or run `source ~/.bashrc`.)
+
+```shell
+nvm --version
+```
+
+5. Continue with the section: [Set default Node.js version](#set-default-nodejs-version)
 
 ##### Set default Node.js version
 

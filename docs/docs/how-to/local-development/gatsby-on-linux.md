@@ -79,6 +79,50 @@ Finally, install `git` which will be necessary for creating your first Gatsby pr
 sudo dnf install git
 ```
 
+## openSUSE, SLES, and other `zypper` based distros
+
+Begin by updating.
+
+```shell
+sudo zypper refresh
+sudo zypper update
+```
+
+Install cURL which allows you to transfer data and download additional dependencies.
+
+```shell
+sudo zypper install curl
+```
+
+Once `curl` is installed, you can use it to install `nvm`, which will manage `node` and all its associated versions.
+
+```shell
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.1/install.sh | bash
+```
+
+> Note that this is the current stable release of nvm. Full installation instructions and troubleshooting can be found at the [nvm GitHub page](https://github.com/nvm-sh/nvm)
+
+When `nvm` is installed, it does not default to a particular `node` version. You'll need to install the version you want and give `nvm` instructions to use it. This example uses the latest release of version `18`, but more recent version numbers can be used instead.
+
+```shell
+nvm install 18
+nvm use 18
+```
+
+To confirm this has worked, use the following command.
+
+```shell
+node -v
+```
+
+> Note that `npm` comes packaged with `node`
+
+Finally, install `git` which will be necessary for creating your first Gatsby project based on a starter.
+
+```shell
+sudo zypper install git
+```
+
 ## Arch Linux and other `pacman` based distros
 
 Begin by updating.
