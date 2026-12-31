@@ -1,4 +1,5 @@
 import {
+  FLAG_DIRTY_DATA,
   FLAG_DIRTY_NEW_PAGE,
   FLAG_DIRTY_PAGE_CONTEXT,
   FLAG_DIRTY_TEXT,
@@ -876,6 +877,41 @@ describe(`delete node`, () => {
   it.todo(
     `does not mark static query as dirty when this node is not a query dependency`
   )
+})
+
+describe(`node changes while queries are running`, () => {
+  const run = (nodesChanged: boolean): void => {
+    state = startQuery(state, { path: `/foo` })
+    state = reducer(state, {
+      type: `PAGE_QUERY_RUN`,
+      payload: { path: `/foo`, nodesChanged },
+    } as any)
+  }
+
+  beforeEach(() => {
+    state = createPage(state, Pages.foo)
+  })
+
+  it(`keeps the query dirty until it runs without node changes`, () => {
+    run(true)
+    expect(state.trackedQueries.get(`/foo`)).toMatchObject({
+      dirty: FLAG_DIRTY_DATA,
+      running: 0,
+    })
+    run(false)
+    expect(state.trackedQueries.get(`/foo`)).toEqual({ dirty: 0, running: 0 })
+  })
+
+  it(`stops keeping the query dirty if nodes change on every run`, () => {
+    let runs = 0
+    do {
+      run(true)
+      runs++
+    } while (state.trackedQueries.get(`/foo`)?.dirty && runs < 20)
+
+    expect(runs).toBe(4)
+    expect(state.trackedQueries.get(`/foo`)).toEqual({ dirty: 0, running: 0 })
+  })
 })
 
 describe(`delete cache`, () => {

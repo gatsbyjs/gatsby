@@ -19,6 +19,9 @@ export const FLAG_ERROR_EXTRACTION = 0b0001
 
 export const FLAG_RUNNING_INFLIGHT = 0b0001
 
+// A resolver can change nodes on every run of its query. Stop re-running it at some point
+const MAX_RUNS_WITH_NODE_CHANGES = 3
+
 const initialState = (): IGatsbyState["queries"] => {
   return {
     byNode: new Map<NodeId, Set<QueryId>>(),
@@ -225,10 +228,22 @@ export function queriesReducer(
       return state
     }
     case `PAGE_QUERY_RUN`: {
-      const { path } = action.payload
+      const { path, nodesChanged, isRepeatedRun } = action.payload
       const query = registerQuery(state, path)
-      query.dirty = 0
-      query.running = 0 // TODO: also
+      const previousRuns = query.runsWithNodeChanges ?? 0
+      let runs = 0
+      if (nodesChanged) {
+        runs = isRepeatedRun ? Math.max(previousRuns, 1) : previousRuns + 1
+      }
+      if (runs > 0 && runs <= MAX_RUNS_WITH_NODE_CHANGES) {
+        // The result may be stale, so keep the query dirty
+        query.dirty = FLAG_DIRTY_DATA
+        query.runsWithNodeChanges = runs
+      } else {
+        query.dirty = 0
+        delete query.runsWithNodeChanges
+      }
+      query.running = 0
       return state
     }
     case `SET_PROGRAM_STATUS`: {

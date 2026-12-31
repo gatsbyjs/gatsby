@@ -2,11 +2,17 @@
 import { developMachine } from "../develop"
 import { interpret } from "xstate"
 import { IProgram } from "../../commands/types"
+import {
+  runNodeMutation,
+  trackOnCreateNode,
+  waitUntilNodeMutationsComplete,
+} from "../../utils/node-mutations-in-progress"
 
 const actions = {
   assignStoreAndWorkerPool: jest.fn(),
   assignServiceResult: jest.fn(),
   callApi: jest.fn(),
+  callApiDuringQueryRun: jest.fn(),
   finishParentSpan: jest.fn(),
   saveDbState: jest.fn(),
   logError: jest.fn(),
@@ -116,7 +122,31 @@ describe(`the top-level develop state machine`, () => {
 
     service.send(`ADD_NODE_MUTATION`, { payload })
     expect(service.state.context.nodesMutatedDuringQueryRun).toBeTruthy()
-    expect(actions.callApi).toHaveBeenCalled()
+    expect(actions.callApiDuringQueryRun).toHaveBeenCalled()
+  })
+
+  it(`runs queries again if onCreateNode is still running when they start`, async () => {
+    let finish
+    runNodeMutation(() =>
+      trackOnCreateNode(
+        new Promise(resolve => {
+          finish = resolve
+        })
+      )
+    )
+    const service = interpret(machine)
+    service.start()
+    service.send(`done.invoke.initialize`)
+    service.send(`done.invoke.initialize-data`)
+    service.send(`done.invoke.post-bootstrap`)
+    expect(service.state.context.nodesMutatedDuringQueryRun).toBeTruthy()
+
+    finish()
+    await waitUntilNodeMutationsComplete()
+    service.send(`done.invoke.run-queries`)
+    service.send(`done.invoke.recreate-pages`)
+    expect(service.state.value).toBe(`runningQueries`)
+    expect(service.state.context.nodesMutatedDuringQueryRun).toBeFalsy()
   })
 
   it(`increments the recompile count if nodes were mutated during query running`, () => {

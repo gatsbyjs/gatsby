@@ -44,6 +44,12 @@ const nodeIdToIdentifierMap = new Map<
 >()
 
 /**
+ * Partials contain field values, which can change without a new `internal.counter`,
+ * e.g. in `createNodeField`
+ */
+export const clearNodePartials = (): void => nodeIdToIdentifierMap.clear()
+
+/**
  * Grabs an instance of IGatsbyNodePartial for the given node.
  * This accepts an IGatsbyNode or IGatsbyNodePartial as input, which allows
  * us to conditionally store index fields on the partial if we encounter

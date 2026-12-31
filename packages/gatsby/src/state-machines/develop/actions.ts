@@ -7,6 +7,7 @@ import {
 } from "xstate"
 import { IBuildContext } from "../../services"
 import { actions } from "../../redux/actions"
+import { createPageDependencyBatcher } from "../../redux/actions/add-page-dependency"
 import { listenForMutations } from "../../services/listen-for-mutations"
 import { DataLayerResult } from "../data-layer"
 import { saveState } from "../../redux/save-state"
@@ -15,6 +16,7 @@ import { store } from "../../redux"
 import { ProgramStatus } from "../../redux/types"
 import { createWebpackWatcher } from "../../services/listen-to-webpack"
 import { callRealApi } from "../../utils/call-deferred-api"
+import { isNodeMutationInProgress } from "../../utils/node-mutations-in-progress"
 import {
   writeGraphQLFragments,
   writeGraphQLSchema,
@@ -28,6 +30,55 @@ export const callApi: ActionFunction<IBuildContext, AnyEventObject> = (
   { store },
   event
 ) => callRealApi(event.payload, store)
+
+// Some sites change nodes on every query run, e.g. in a resolver. Stop re-running more
+// queries well before we panic (RECOMPILE_PANIC_LIMIT)
+export const MAX_RECOMPILES_WITH_NODE_CHANGES = 3
+
+const canRerunQueries = ({
+  nodesMutatedDuringQueryRunRecompileCount = 0,
+}: IBuildContext): boolean =>
+  nodesMutatedDuringQueryRunRecompileCount < MAX_RECOMPILES_WITH_NODE_CHANGES
+
+/**
+ * Queries that ran before the change are marked as dirty by their dependencies. The ones
+ * that are running now may use stale indexes, so they have to run again.
+ */
+export const callApiDuringQueryRun: ActionFunction<
+  IBuildContext,
+  AnyEventObject
+> = (context, event) => {
+  const { store, graphqlRunner } = context
+  if (!canRerunQueries(context)) {
+    callRealApi(event.payload, store)
+    return
+  }
+
+  // Dependencies are recorded in batches, so write out pending ones first
+  createPageDependencyBatcher.flush()
+  // This is replaced whenever a node is created or deleted, but not if it's only touched
+  const resolvedNodesCache = store?.getState().resolvedNodesCache
+  callRealApi(event.payload, store)
+
+  if (
+    graphqlRunner &&
+    resolvedNodesCache !== store?.getState().resolvedNodesCache
+  ) {
+    graphqlRunner.onNodesChanged()
+  }
+}
+
+/**
+ * `onCreateNode` can still be running for nodes that changed before the query run, so
+ * queries may miss fields or child nodes that it adds
+ */
+export const checkPendingNodeMutations = assign<IBuildContext>(context => {
+  if (!isNodeMutationInProgress() || !canRerunQueries(context)) {
+    return {}
+  }
+  context.graphqlRunner?.onNodesChanged()
+  return { nodesMutatedDuringQueryRun: true }
+})
 
 /**
  * Event handler used in all states where we're not ready to process node
@@ -253,6 +304,8 @@ export const definitionsTypegen: ActionFunction<
 
 export const buildActions = {
   callApi,
+  callApiDuringQueryRun,
+  checkPendingNodeMutations,
   markNodesDirty,
   addNodeMutation,
   spawnMutationListener,

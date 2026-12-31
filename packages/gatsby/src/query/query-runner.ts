@@ -131,6 +131,9 @@ export async function queryRunner(
     })
   )
 
+  // This can be replaced while the query is running
+  const { nodeModel } = graphqlRunner
+
   // Run query
   let result: IExecutionResult
   // Nothing to do if the query doesn't exist.
@@ -224,6 +227,16 @@ export async function queryRunner(
     }
   }
 
+  let nodeChanges = {}
+  if (nodeModel?.nodesChanged) {
+    const { queriesWithNodeChanges } = graphqlRunner
+    nodeChanges = {
+      nodesChanged: true,
+      isRepeatedRun: queriesWithNodeChanges.has(queryJob.id),
+    }
+    queriesWithNodeChanges.add(queryJob.id)
+  }
+
   // Broadcast that a page's query has run.
   store.dispatch(
     actions.pageQueryRun({
@@ -232,6 +245,7 @@ export async function queryRunner(
       queryType: queryJob.queryType,
       resultHash,
       queryHash: queryJob.hash,
+      ...nodeChanges,
     })
   )
 

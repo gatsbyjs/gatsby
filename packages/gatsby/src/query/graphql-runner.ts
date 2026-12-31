@@ -24,10 +24,20 @@ import { IGraphQLRunnerStatResults, IGraphQLRunnerStats } from "./types"
 import { IGraphQLTelemetryRecord } from "../schema/type-definitions"
 import GraphQLSpanTracer from "./graphql-span-tracer"
 import { tranformDocument } from "./transform-document"
+import { getDataStore } from "../datastore"
+import { clearNodePartials } from "../datastore/in-memory/indexing"
+import {
+  isNodeMutationInProgress,
+  waitUntilNodeMutationsComplete,
+} from "../utils/node-mutations-in-progress"
 
 // Preserve these caches across graphql instances.
 const _rootNodeMap = new WeakMap()
 const _trackedRootNodes = new WeakSet()
+
+// Each time all indexes have to be created again, so don't do this forever if resolvers
+// keep changing nodes
+const MAX_NODE_MODEL_REPLACEMENTS = 10
 
 type Query = string | Source
 
@@ -58,20 +68,17 @@ export class GraphQLRunner {
   stats: IGraphQLRunnerStats | null
   graphqlTracing: boolean
 
+  // Queries that already ran with this runner after nodes changed
+  readonly queriesWithNodeChanges = new Set<string>()
+  private nodeChangeCount = 0
+  private nodeModelReplacements = 0
+
   constructor(
     protected store: Store<IGatsbyState>,
     { collectStats, graphqlTracing }: IGraphQLRunnerOptions = {}
   ) {
-    const { schema, schemaCustomization } = this.store.getState()
-
-    this.nodeModel = new LocalNodeModel({
-      schema,
-      schemaComposer: schemaCustomization.composer,
-      createPageDependency,
-      _rootNodeMap,
-      _trackedRootNodes,
-    })
-    this.schema = schema
+    this.nodeModel = this.createNodeModel()
+    this.schema = this.store.getState().schema
     this.parseCache = new Map()
     this.validDocuments = new WeakMap()
     this.scheduleClearCache = debounce(this.clearCache.bind(this), 5000)
@@ -94,6 +101,51 @@ export class GraphQLRunner {
       }
     } else {
       this.stats = null
+    }
+  }
+
+  private createNodeModel(): LocalNodeModel {
+    const { schema, schemaCustomization } = this.store.getState()
+
+    return new LocalNodeModel({
+      schema,
+      schemaComposer: schemaCustomization.composer,
+      createPageDependency,
+      _rootNodeMap,
+      _trackedRootNodes,
+    })
+  }
+
+  /**
+   * Call this if nodes change while queries can be running with this runner. Queries that
+   * use the current node model may have stale results. Once the change is complete, the
+   * next queries get a new one, so they don't have to run again.
+   */
+  async onNodesChanged(): Promise<void> {
+    const changeCount = ++this.nodeChangeCount
+    this.nodeModel.nodesChanged = true
+
+    await waitUntilNodeMutationsComplete()
+    try {
+      // New nodes can't be found by type until they are written to the data store
+      await getDataStore().ready()
+    } catch (e) {
+      // Queries keep using the current node model, so they will run again
+      reporter.verbose(`Failed to write changed nodes: ${e.message}`)
+      return
+    }
+
+    if (
+      changeCount === this.nodeChangeCount &&
+      !isNodeMutationInProgress() &&
+      this.nodeModelReplacements < MAX_NODE_MODEL_REPLACEMENTS
+    ) {
+      this.nodeModelReplacements++
+      this.nodeModel.isReplaced = true
+      // These can have values from before the change was complete
+      this.store.dispatch({ type: `CLEAR_RESOLVED_NODES` })
+      clearNodePartials()
+      this.nodeModel = this.createNodeModel()
     }
   }
 
