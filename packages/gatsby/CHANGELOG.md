@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.16.4](https://github.com/gatsbyjs/gatsby/compare/gatsby@5.16.3...gatsby@5.16.4) (2026-12-31)
+
+
+### Bug Fixes
+
+* **gatsby:** re-run queries when their nodes change during a query run ([#39753](https://github.com/gatsbyjs/gatsby/issues/39753)) ([bd7fbf8](https://github.com/gatsbyjs/gatsby/commit/bd7fbf87711cea95f20032cd3d6f65d16ce17ad8))
+
 ## [5.16.3](https://github.com/gatsbyjs/gatsby/compare/gatsby@5.16.2...gatsby@5.16.3) (2026-12-30)
 
 
