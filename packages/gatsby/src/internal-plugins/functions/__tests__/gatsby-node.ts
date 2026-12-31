@@ -102,11 +102,11 @@ describe(`functions in develop`, () => {
     server.closeAllConnections?.()
     await new Promise(resolve => server.close(resolve))
     await Promise.all(watchSpy.mock.results.map(({ value }) => value.close()))
-    await Promise.all(
-      compilerSpy.mock.contexts.map(
-        compiler => new Promise(resolve => compiler.close(resolve))
-      )
-    )
+    // Close compilers one by one, as they write to the same cache directory when
+    // closing. Closing them all at once sometimes never finishes.
+    for (const compiler of compilerSpy.mock.contexts) {
+      await new Promise(resolve => compiler.close(resolve))
+    }
     jest.restoreAllMocks()
     process.env.gatsby_executing_command = originalCommand
     await fs.remove(directory)
