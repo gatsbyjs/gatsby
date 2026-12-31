@@ -1,6 +1,7 @@
 import { open, RootDatabase, Database, DatabaseOptions } from "lmdb"
 import * as fs from "fs-extra"
 import * as path from "path"
+import { throwOnLmdbPanic } from "gatsby-core-utils/utils/throw-on-lmdb-panic"
 
 // Since the regular GatsbyCache saves to "caches" this should be "caches-lmdb"
 const cacheDbFile =
@@ -66,6 +67,7 @@ export default class GatsbyCacheLmdb {
       compression: true,
       maxDbs: 200,
     })
+    throwOnLmdbPanic(rootDb, dbPath)
 
     globalThis.__GATSBY_OPEN_ROOT_LMDBS.set(dbPath, rootDb)
 
