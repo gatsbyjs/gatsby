@@ -27,6 +27,7 @@ import { IGraphQLRunnerStats } from "../../query/types"
 import { IRunQueryArgs, IQueryResult } from "../types"
 import { GatsbyIterable } from "../common/iterable"
 import { getNode } from "../"
+import { IGatsbyNode } from "../../redux/types"
 
 export interface IRunFilterArg extends IRunQueryArgs {
   filtersCache: FiltersCache
@@ -322,7 +323,11 @@ export function runFastFiltersAndSort(args: IRunFilterArg): IQueryResult {
       ? sortedResult.slice(skip, limit ? skip + (limit ?? 0) : undefined)
       : sortedResult
 
-  const nodeObjects = entries.map(nodeIds => getNode(nodeIds.id)!)
+  // The index can be stale: nodes may be deleted (or deleted and re-created)
+  // while queries are running in `gatsby develop`
+  const nodeObjects = entries
+    .map(nodeIds => getNode(nodeIds.id))
+    .filter((node): node is IGatsbyNode => !!node)
   return { entries: new GatsbyIterable(nodeObjects), totalCount }
 }
 

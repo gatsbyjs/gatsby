@@ -127,12 +127,13 @@ const developConfig: MachineConfig<IBuildContext, any, AnyEventObject> = {
     },
     // Running page and static queries and generating the SSRed HTML and page data
     runningQueries: {
+      entry: `checkPendingNodeMutations`,
       on: {
         SOURCE_FILE_CHANGED: {
           actions: [forwardTo(`run-queries`), `markSourceFilesDirty`],
         },
         ADD_NODE_MUTATION: {
-          actions: [`markNodesDirty`, `callApi`],
+          actions: [`markNodesDirty`, `callApiDuringQueryRun`],
         },
         QUERY_RUN_REQUESTED: {
           actions: forwardTo(`run-queries`),

@@ -106,7 +106,9 @@ export const waitingStates: MachineConfig<IWaitingContext, any, any> = {
       entry: assign<IWaitingContext>(({ nodeMutationBatch }) => {
         return {
           nodeMutationBatch: [],
-          runningBatch: nodeMutationBatch,
+          // The parent machine can have the same array. Empty it, or the parent will run
+          // this batch again if it leaves the waiting state before we're done
+          runningBatch: nodeMutationBatch.splice(0),
         }
       }),
       on: {

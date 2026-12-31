@@ -78,6 +78,10 @@ class LocalNodeModel {
     this._prepareNodesQueues = {}
     this._prepareNodesPromises = {}
     this._preparedNodesCache = new Map()
+    // Nodes changed since this was created, so everything that is cached here can be stale.
+    // Only used in `gatsby develop`, see `GraphQLRunner.onNodesChanged`
+    this.nodesChanged = false
+    this.isReplaced = false
     this.replaceFiltersCache()
   }
 
@@ -469,7 +473,8 @@ class LocalNodeModel {
 
         resolvedNodes.set(node.id, resolvedFields)
       }
-      if (resolvedNodes.size) {
+      // Don't overwrite what the new node model resolved with stale values
+      if (resolvedNodes.size && !this.isReplaced) {
         await saveResolvedNodes(typeName, resolvedNodes)
       }
       this._preparedNodesCache.set(
