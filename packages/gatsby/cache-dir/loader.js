@@ -461,10 +461,10 @@ export class BaseLoader {
 
             finalResult.createdAt = new Date()
 
-            for (const sliceComponent of sliceComponents) {
-              if (!sliceComponent || sliceComponent instanceof Error) {
+            for (const { component } of sliceComponents) {
+              if (!component || component instanceof Error) {
                 finalResult.status = PageResourceStatus.Error
-                finalResult.error = sliceComponent
+                finalResult.error = component
               }
             }
 
