@@ -21,6 +21,10 @@ export const FLAG_RUNNING_INFLIGHT = 0b0001
 // data that the query depends on changed after the query started running
 export const FLAG_RUNNING_DATA_CHANGED = 0b0010
 
+// A resolver can change the data of its own query on every run. Stop re-running such
+// queries before the develop state machine panics (see RECOMPILE_PANIC_LIMIT there)
+const MAX_DATA_CHANGED_RUNS = 3
+
 const initialState = (): IGatsbyState["queries"] => {
   return {
     byNode: new Map<NodeId, Set<QueryId>>(),
@@ -196,12 +200,14 @@ export function queriesReducer(
       state = clearConnectionDependencies(state, path)
       const query = state.trackedQueries.get(path)
       if (query) {
-        query.running = setFlag(query.running, FLAG_RUNNING_INFLIGHT)
+        // Drop flags of a previous run that didn't finish
+        query.running = FLAG_RUNNING_INFLIGHT
       }
       return state
     }
     case `CREATE_NODE`:
-    case `DELETE_NODE`: {
+    case `DELETE_NODE`:
+    case `NODE_EXTENDED_DURING_QUERY_RUN`: {
       const node = action.payload
       if (!node) {
         return state
@@ -229,10 +235,17 @@ export function queriesReducer(
     case `PAGE_QUERY_RUN`: {
       const { path } = action.payload
       const query = registerQuery(state, path)
-      // If data changed mid-run the result may be stale, so keep the query dirty
-      query.dirty = hasFlag(query.running, FLAG_RUNNING_DATA_CHANGED)
-        ? FLAG_DIRTY_DATA
+      const dataChangedRuns = hasFlag(query.running, FLAG_RUNNING_DATA_CHANGED)
+        ? (query.dataChangedRuns ?? 0) + 1
         : 0
+      if (dataChangedRuns > 0 && dataChangedRuns <= MAX_DATA_CHANGED_RUNS) {
+        // The result may be stale, so keep the query dirty
+        query.dirty = FLAG_DIRTY_DATA
+        query.dataChangedRuns = dataChangedRuns
+      } else {
+        query.dirty = 0
+        delete query.dataChangedRuns
+      }
       query.running = 0
       return state
     }

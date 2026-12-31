@@ -78,6 +78,8 @@ class LocalNodeModel {
     this._prepareNodesQueues = {}
     this._prepareNodesPromises = {}
     this._preparedNodesCache = new Map()
+    this._pendingNodeWrites = undefined
+    this._lastResolvedNodesCache = undefined
     this.replaceFiltersCache()
   }
 
@@ -112,6 +114,39 @@ class LocalNodeModel {
    */
   replaceFiltersCache(map = new Map()) {
     this._filtersCache = map // See redux/nodes.js for usage
+  }
+
+  /**
+   * Call this after a node mutation if queries can still run with this model.
+   * Clears everything that was derived from the previous set of nodes.
+   *
+   * @param {Object} [options]
+   * @param {boolean} [options.force] Clear even if no node was created or deleted,
+   * e.g. because a field was added to an existing node
+   */
+  clearCachesIfNodesChanged({ force = false } = {}) {
+    // This is replaced whenever a node is created or deleted, but not if an
+    // unchanged node is only touched
+    const { resolvedNodesCache } = store.getState()
+    if (!force && resolvedNodesCache === this._lastResolvedNodesCache) {
+      return
+    }
+    this._lastResolvedNodesCache = resolvedNodesCache
+    this.replaceFiltersCache()
+    // Resolved fields were dropped from the store, so they have to be resolved again
+    this._preparedNodesCache = new Map()
+    this._pendingNodeWrites = getDataStore().ready()
+  }
+
+  /**
+   * New nodes can't be found by type until they are written to the data store
+   */
+  async _waitForPendingNodeWrites() {
+    let pendingNodeWrites
+    while (pendingNodeWrites !== this._pendingNodeWrites) {
+      pendingNodeWrites = this._pendingNodeWrites
+      await pendingNodeWrites
+    }
   }
 
   withContext(context) {
@@ -266,10 +301,21 @@ class LocalNodeModel {
       fields
     )
 
+    await this._waitForPendingNodeWrites()
+    const preparedNodesCache = this._preparedNodesCache
+
     for (const nodeTypeName of nodeTypeNames) {
       const gqlNodeType = this.schema.getType(nodeTypeName)
       await this.prepareNodes(gqlNodeType, fields, fieldsToResolve)
     }
+
+    await this._waitForPendingNodeWrites()
+    // If nodes changed in the meantime, new nodes may not have resolved fields yet,
+    // so don't share the index with other queries
+    const filtersCache =
+      preparedNodesCache === this._preparedNodesCache
+        ? this._filtersCache
+        : new Map()
 
     if (materializationActivity) {
       materializationActivity.end()
@@ -289,7 +335,7 @@ class LocalNodeModel {
       gqlType,
       resolvedFields: fieldsToResolve,
       nodeTypeNames,
-      filtersCache: this._filtersCache,
+      filtersCache,
       stats,
     })
 
@@ -427,6 +473,8 @@ class LocalNodeModel {
     const queue = this._prepareNodesQueues[typeName]
     this._prepareNodesQueues[typeName] = []
     this._prepareNodesPromises[typeName] = null
+    // This can be replaced while fields are being resolved
+    const preparedNodesCache = this._preparedNodesCache
 
     const { queryFields, fieldsToResolve } = queue.reduce(
       (
@@ -446,7 +494,7 @@ class LocalNodeModel {
 
     const actualFieldsToResolve = deepObjectDifference(
       fieldsToResolve,
-      this._preparedNodesCache.get(typeName) || {}
+      preparedNodesCache.get(typeName) || {}
     )
 
     if (!_.isEmpty(actualFieldsToResolve)) {
@@ -472,11 +520,11 @@ class LocalNodeModel {
       if (resolvedNodes.size) {
         await saveResolvedNodes(typeName, resolvedNodes)
       }
-      this._preparedNodesCache.set(
+      preparedNodesCache.set(
         typeName,
         _.merge(
           {},
-          this._preparedNodesCache.get(typeName) || {},
+          preparedNodesCache.get(typeName) || {},
           actualFieldsToResolve
         )
       )

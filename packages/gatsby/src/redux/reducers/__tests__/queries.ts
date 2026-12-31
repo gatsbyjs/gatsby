@@ -907,12 +907,40 @@ describe(`node mutations while a query is running`, () => {
       state = mutate(state, mutation)
       state = finishQuery(state, { path: `/foo` })
 
-      expect(state.trackedQueries.get(`/foo`)).toEqual({
+      expect(state.trackedQueries.get(`/foo`)).toMatchObject({
         dirty: FLAG_DIRTY_DATA,
         running: 0,
       })
     }
   )
+
+  it(`stops keeping the query dirty if its data changes on every run`, () => {
+    let runs = 0
+    do {
+      state = startQuery(state, { path: `/foo` })
+      state = addDependency(state, { path: `/foo`, connection: `Foo` })
+      state = mutate(state, `CREATE_NODE`)
+      state = finishQuery(state, { path: `/foo` })
+      runs++
+    } while (state.trackedQueries.get(`/foo`)?.dirty && runs < 20)
+
+    // has to be below RECOMPILE_PANIC_LIMIT of the develop state machine
+    expect(runs).toBe(4)
+    expect(state.trackedQueries.get(`/foo`)).toEqual({ dirty: 0, running: 0 })
+
+    // later changes still mark it as dirty
+    state = mutate(state, `CREATE_NODE`)
+    expect(state.trackedQueries.get(`/foo`)?.dirty).toBe(FLAG_DIRTY_DATA)
+  })
+
+  it(`ignores data changes from an earlier run that didn't finish`, () => {
+    state = addDependency(state, { path: `/foo`, nodeId: `foo-1` })
+    state = mutate(state, `CREATE_NODE`)
+    // the run failed, so the query is started again without being finished
+    state = runQuery(state, { path: `/foo` })
+
+    expect(state.trackedQueries.get(`/foo`)).toEqual({ dirty: 0, running: 0 })
+  })
 
   it(`marks the query as clean after it re-runs without further mutations`, () => {
     state = addDependency(state, { path: `/foo`, nodeId: `foo-1` })

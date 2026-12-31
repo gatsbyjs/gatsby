@@ -7,6 +7,7 @@ const actions = {
   assignStoreAndWorkerPool: jest.fn(),
   assignServiceResult: jest.fn(),
   callApi: jest.fn(),
+  clearStaleQueryCaches: jest.fn(),
   finishParentSpan: jest.fn(),
   flushQueryDependencies: jest.fn(),
   saveDbState: jest.fn(),
@@ -133,6 +134,19 @@ describe(`the top-level develop state machine`, () => {
     expect(actions.flushQueryDependencies).toHaveBeenCalledBefore(
       actions.callApi
     )
+  })
+
+  it(`clears stale query caches after running a node mutation during query running`, () => {
+    const service = interpret(machine)
+    service.start()
+    service.send(`done.invoke.initialize`)
+    service.send(`done.invoke.initialize-data`)
+    service.send(`done.invoke.post-bootstrap`)
+    expect(actions.clearStaleQueryCaches).not.toHaveBeenCalled()
+
+    service.send(`ADD_NODE_MUTATION`, { payload: { foo: 1 } })
+    expect(actions.clearStaleQueryCaches).toHaveBeenCalledTimes(1)
+    expect(actions.clearStaleQueryCaches).toHaveBeenCalledAfter(actions.callApi)
   })
 
   it(`increments the recompile count if nodes were mutated during query running`, () => {

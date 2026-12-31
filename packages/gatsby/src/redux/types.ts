@@ -245,6 +245,8 @@ export interface IStateProgram extends IProgram {
 export interface IQueryState {
   dirty: number
   running: number
+  // number of consecutive runs during which the data of the query changed
+  dataChangedRuns?: number
 }
 
 export interface IComponentState {
@@ -462,6 +464,7 @@ export type ActionsUnion =
   | ICreateTypes
   | IDeleteCacheAction
   | IDeleteNodeAction
+  | INodeExtendedDuringQueryRunAction
   | IDeletePageAction
   | IPageQueryRunAction
   | IPrintTypeDefinitions
@@ -1057,6 +1060,11 @@ export interface IDeleteNodeAction {
   payload: IGatsbyNode | void
   plugin: IGatsbyPlugin
   isRecursiveChildrenDelete?: boolean
+}
+
+export interface INodeExtendedDuringQueryRunAction {
+  type: `NODE_EXTENDED_DURING_QUERY_RUN`
+  payload: IGatsbyNode
 }
 
 export interface ISetSiteFlattenedPluginsAction {
