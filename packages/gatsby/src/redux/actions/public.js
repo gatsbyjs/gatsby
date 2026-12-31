@@ -27,6 +27,7 @@ const {
 } = require(`../../utils/path`)
 const { applyTrailingSlashOption } = require(`gatsby-page-utils`)
 const apiRunnerNode = require(`../../utils/api-runner-node`)
+const { trackOnCreateNode } = require(`../../utils/node-mutations-in-progress`)
 const { getNonGatsbyCodeFrame } = require(`../../utils/stack-trace-utils`)
 const { getPageMode } = require(`../../utils/page-mode`)
 const normalizePath = require(`../../utils/normalize-path`).default
@@ -849,6 +850,7 @@ actions.createNode =
     })
 
     if (maybePromise?.then) {
+      trackOnCreateNode(maybePromise)
       return maybePromise.then(res =>
         getDataStore()
           .ready()

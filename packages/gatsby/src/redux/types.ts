@@ -245,6 +245,8 @@ export interface IStateProgram extends IProgram {
 export interface IQueryState {
   dirty: number
   running: number
+  // number of consecutive runs during which nodes changed
+  runsWithNodeChanges?: number
 }
 
 export interface IComponentState {
@@ -478,6 +480,7 @@ export type ActionsUnion =
   | ISetPluginStatusAction
   | ISetProgramStatusAction
   | ISetResolvedNodesAction
+  | IClearResolvedNodesAction
   | ISetSchemaAction
   | ISetGraphQLDefinitionsAction
   | ISetSiteFlattenedPluginsAction
@@ -739,6 +742,10 @@ export interface IPageQueryRunAction {
     queryType: "page" | "static" | "slice"
     resultHash: string
     queryHash: string
+    // nodes changed before the query finished, so the result may be stale
+    nodesChanged?: boolean
+    // the query already ran with the same stale indexes, e.g. for a page request
+    isRepeatedRun?: boolean
   }
 }
 
@@ -1062,6 +1069,10 @@ export interface IDeleteNodeAction {
 export interface ISetSiteFlattenedPluginsAction {
   type: `SET_SITE_FLATTENED_PLUGINS`
   payload: IGatsbyState["flattenedPlugins"]
+}
+
+export interface IClearResolvedNodesAction {
+  type: `CLEAR_RESOLVED_NODES`
 }
 
 export interface ISetResolvedNodesAction {

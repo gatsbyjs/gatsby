@@ -300,6 +300,9 @@ describe(`Jobs manager`, () => {
       expect(getInProcessJobPromise(internalJob.contentDigest)).toStrictEqual(
         promise
       )
+
+      // let the job finish, so its worker call doesn't end up in a later test
+      await promise
     })
   })
 

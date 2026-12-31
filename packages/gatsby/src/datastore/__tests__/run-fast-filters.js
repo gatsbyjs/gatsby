@@ -539,6 +539,32 @@ describe(`edge cases (yay)`, () => {
     })
   })
 
+  it(`skips nodes that were deleted after the filter cache was created`, async () => {
+    const node = {
+      id: `deleted-node`,
+      slog: `deleted`,
+      internal: { type: typeName, contentDigest: `0`, counter: 1000 },
+    }
+    store.dispatch({ type: `CREATE_NODE`, payload: node })
+    await getDataStore().ready()
+
+    const args = {
+      gqlType,
+      queryArgs: { filter: { slog: { eq: `deleted` } } },
+      nodeTypeNames: [typeName],
+      filtersCache: new Map(),
+    }
+    expect(
+      Array.from(doRunFastFiltersAndSort(args).entries).map(({ id }) => id)
+    ).toEqual([`deleted-node`])
+
+    store.dispatch({ type: `DELETE_NODE`, payload: node })
+    await getDataStore().ready()
+
+    // not using `toEqual([])`, because it also accepts `[undefined]`
+    expect(Array.from(doRunFastFiltersAndSort(args).entries)).toHaveLength(0)
+  })
+
   it(`works with subsequent, different filters (issue #34910)`, () => {
     // shared filter cache
     const filtersCache = new Map()

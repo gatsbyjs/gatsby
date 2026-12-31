@@ -7,6 +7,7 @@ export const resolvedNodesCacheReducer = (
 ): IGatsbyState["resolvedNodesCache"] => {
   switch (action.type) {
     case `DELETE_CACHE`:
+    case `CLEAR_RESOLVED_NODES`:
     case `CREATE_NODE`:
     case `DELETE_NODE`:
       return new Map()
