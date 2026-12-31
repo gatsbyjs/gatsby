@@ -912,25 +912,6 @@ describe(`node changes while queries are running`, () => {
     expect(runs).toBe(4)
     expect(state.trackedQueries.get(`/foo`)).toEqual({ dirty: 0, running: 0 })
   })
-
-  it.each([
-    [`node`, { nodeId: `foo-1` }],
-    [`connection`, { connection: `Foo` }],
-  ])(
-    `marks finished queries with a %s dependency as dirty`,
-    (_, dependency) => {
-      run(false)
-      state = reducer(state, {
-        type: `CREATE_COMPONENT_DEPENDENCY`,
-        payload: [{ path: `/foo`, ...dependency }],
-      } as any)
-      state = reducer(state, {
-        type: `NODE_CHANGED_DURING_QUERY_RUN`,
-        payload: { id: `foo-1`, internal: { type: `Foo` } },
-      } as any)
-      expect(state.trackedQueries.get(`/foo`)?.dirty).toBe(FLAG_DIRTY_DATA)
-    }
-  )
 })
 
 describe(`delete cache`, () => {

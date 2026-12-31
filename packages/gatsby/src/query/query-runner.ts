@@ -122,7 +122,6 @@ export async function queryRunner(
   parentSpan: Span | undefined
 ): Promise<IExecutionResult> {
   const { program } = store.getState()
-  const nodeChangeCount = graphqlRunner.nodeModel?.nodeChangeCount
 
   store.dispatch(
     actions.queryStart({
@@ -131,6 +130,9 @@ export async function queryRunner(
       isPage: queryJob.queryType === `page`,
     })
   )
+
+  // This can be replaced while the query is running
+  const { nodeModel } = graphqlRunner
 
   // Run query
   let result: IExecutionResult
@@ -225,9 +227,15 @@ export async function queryRunner(
     }
   }
 
-  // Only happens in `gatsby develop`, see `watchNodeChanges`
-  const nodesChanged =
-    nodeChangeCount !== graphqlRunner.nodeModel?.nodeChangeCount
+  let nodeChanges = {}
+  if (nodeModel?.nodesChanged) {
+    const { queriesWithNodeChanges } = graphqlRunner
+    nodeChanges = {
+      nodesChanged: true,
+      isRepeatedRun: queriesWithNodeChanges.has(queryJob.id),
+    }
+    queriesWithNodeChanges.add(queryJob.id)
+  }
 
   // Broadcast that a page's query has run.
   store.dispatch(
@@ -237,7 +245,7 @@ export async function queryRunner(
       queryType: queryJob.queryType,
       resultHash,
       queryHash: queryJob.hash,
-      ...(nodesChanged ? { nodesChanged } : {}),
+      ...nodeChanges,
     })
   )
 

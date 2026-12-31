@@ -1,6 +1,9 @@
 import { noop } from "lodash"
 
 const DEFAULT_TIMEOUT = 10 * 1000
+// Forget about `onCreateNode` calls that may never finish, so they don't slow down every
+// following query run
+const MAX_TRACKING_TIME = 30 * 1000
 
 let syncMutations = 0
 const pendingMutations = new Set<Promise<unknown>>()
@@ -12,9 +15,17 @@ export const isNodeMutationInProgress = (): boolean =>
   syncMutations > 0 || pendingMutations.size > 0
 
 const trackPromise = (promise: Promise<unknown>): void => {
-  const pendingMutation: Promise<unknown> = promise
-    .then(noop, noop) // whoever called the action handles errors
-    .then(() => pendingMutations.delete(pendingMutation))
+  let timeoutId: NodeJS.Timeout | undefined
+  const pendingMutation: Promise<unknown> = Promise.race([
+    promise.then(noop, noop), // whoever called the action handles errors
+    new Promise<void>(resolve => {
+      timeoutId = setTimeout(resolve, MAX_TRACKING_TIME)
+      timeoutId.unref?.()
+    }),
+  ]).then(() => {
+    clearTimeout(timeoutId)
+    pendingMutations.delete(pendingMutation)
+  })
   pendingMutations.add(pendingMutation)
 }
 

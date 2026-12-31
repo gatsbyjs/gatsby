@@ -2,11 +2,17 @@
 import { developMachine } from "../develop"
 import { interpret } from "xstate"
 import { IProgram } from "../../commands/types"
+import {
+  runNodeMutation,
+  trackOnCreateNode,
+  waitUntilNodeMutationsComplete,
+} from "../../utils/node-mutations-in-progress"
 
 const actions = {
   assignStoreAndWorkerPool: jest.fn(),
   assignServiceResult: jest.fn(),
   callApi: jest.fn(),
+  callApiDuringQueryRun: jest.fn(),
   finishParentSpan: jest.fn(),
   saveDbState: jest.fn(),
   logError: jest.fn(),
@@ -23,7 +29,6 @@ const services = {
   recompile: jest.fn(),
   waitForMutations: jest.fn(),
   recreatePages: jest.fn(),
-  watchNodeChanges: jest.fn(),
 }
 
 const throwService = async (): Promise<void> => {
@@ -117,29 +122,31 @@ describe(`the top-level develop state machine`, () => {
 
     service.send(`ADD_NODE_MUTATION`, { payload })
     expect(service.state.context.nodesMutatedDuringQueryRun).toBeTruthy()
-    expect(actions.callApi).toHaveBeenCalled()
+    expect(actions.callApiDuringQueryRun).toHaveBeenCalled()
   })
 
-  it(`watches node changes only during query running`, () => {
-    const stopWatching = jest.fn()
-    services.watchNodeChanges.mockReturnValue(() => stopWatching)
+  it(`runs queries again if onCreateNode is still running when they start`, async () => {
+    let finish
+    runNodeMutation(() =>
+      trackOnCreateNode(
+        new Promise(resolve => {
+          finish = resolve
+        })
+      )
+    )
     const service = interpret(machine)
     service.start()
     service.send(`done.invoke.initialize`)
     service.send(`done.invoke.initialize-data`)
-    expect(services.watchNodeChanges).not.toHaveBeenCalled()
     service.send(`done.invoke.post-bootstrap`)
-    expect(services.watchNodeChanges).toHaveBeenCalledTimes(1)
-    expect(stopWatching).not.toHaveBeenCalled()
-
-    service.send(`NODE_CHANGED_DURING_QUERY_RUN`)
     expect(service.state.context.nodesMutatedDuringQueryRun).toBeTruthy()
 
+    finish()
+    await waitUntilNodeMutationsComplete()
     service.send(`done.invoke.run-queries`)
-    expect(stopWatching).toHaveBeenCalledTimes(1)
-    expect(
-      service.state.context.nodesMutatedDuringQueryRunRecompileCount
-    ).toEqual(1)
+    service.send(`done.invoke.recreate-pages`)
+    expect(service.state.value).toBe(`runningQueries`)
+    expect(service.state.context.nodesMutatedDuringQueryRun).toBeFalsy()
   })
 
   it(`increments the recompile count if nodes were mutated during query running`, () => {

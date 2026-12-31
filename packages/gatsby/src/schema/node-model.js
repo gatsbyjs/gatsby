@@ -62,9 +62,6 @@ export interface NodeModel {
   getFieldValue(node: Node, fieldPath: string): Promise<any>;
 }
 
-// Resolvers can change nodes too, so this could go on forever
-const MAX_PREPARE_ATTEMPTS = 3
-
 class LocalNodeModel {
   constructor({
     schema,
@@ -81,9 +78,10 @@ class LocalNodeModel {
     this._prepareNodesQueues = {}
     this._prepareNodesPromises = {}
     this._preparedNodesCache = new Map()
-    // Number of node changes since this model was created (only tracked during query
-    // running in `gatsby develop`)
-    this.nodeChangeCount = 0
+    // Nodes changed since this was created, so everything that is cached here can be stale.
+    // Only used in `gatsby develop`, see `GraphQLRunner.onNodesChanged`
+    this.nodesChanged = false
+    this.isReplaced = false
     this.replaceFiltersCache()
   }
 
@@ -118,28 +116,6 @@ class LocalNodeModel {
    */
   replaceFiltersCache(map = new Map()) {
     this._filtersCache = map // See redux/nodes.js for usage
-  }
-
-  /**
-   * Call this after a node changed if queries can still run with this model.
-   * Clears everything that was derived from the previous set of nodes.
-   */
-  onNodeChanged() {
-    this.nodeChangeCount++
-    this.replaceFiltersCache()
-    // Resolved fields were dropped from the store, so they have to be resolved again
-    this._preparedNodesCache = new Map()
-  }
-
-  /**
-   * New nodes can't be found by type until they are written to the data store
-   */
-  async _waitForNodeWrites() {
-    let waitedFor = 0
-    while (waitedFor !== this.nodeChangeCount) {
-      waitedFor = this.nodeChangeCount
-      await getDataStore().ready()
-    }
   }
 
   withContext(context) {
@@ -294,25 +270,10 @@ class LocalNodeModel {
       fields
     )
 
-    let nodeChangeCount
-    let attempts = 0
-    do {
-      await this._waitForNodeWrites()
-      nodeChangeCount = this.nodeChangeCount
-
-      for (const nodeTypeName of nodeTypeNames) {
-        const gqlNodeType = this.schema.getType(nodeTypeName)
-        await this.prepareNodes(gqlNodeType, fields, fieldsToResolve)
-      }
-      // If nodes changed in the meantime, resolved fields are incomplete
-    } while (
-      nodeChangeCount !== this.nodeChangeCount &&
-      ++attempts < MAX_PREPARE_ATTEMPTS
-    )
-
-    // If they still are, at least don't share the index with other queries
-    const filtersCache =
-      nodeChangeCount === this.nodeChangeCount ? this._filtersCache : new Map()
+    for (const nodeTypeName of nodeTypeNames) {
+      const gqlNodeType = this.schema.getType(nodeTypeName)
+      await this.prepareNodes(gqlNodeType, fields, fieldsToResolve)
+    }
 
     if (materializationActivity) {
       materializationActivity.end()
@@ -332,7 +293,7 @@ class LocalNodeModel {
       gqlType,
       resolvedFields: fieldsToResolve,
       nodeTypeNames,
-      filtersCache,
+      filtersCache: this._filtersCache,
       stats,
     })
 
@@ -470,8 +431,6 @@ class LocalNodeModel {
     const queue = this._prepareNodesQueues[typeName]
     this._prepareNodesQueues[typeName] = []
     this._prepareNodesPromises[typeName] = null
-    // This can be replaced while fields are being resolved
-    const preparedNodesCache = this._preparedNodesCache
 
     const { queryFields, fieldsToResolve } = queue.reduce(
       (
@@ -491,7 +450,7 @@ class LocalNodeModel {
 
     const actualFieldsToResolve = deepObjectDifference(
       fieldsToResolve,
-      preparedNodesCache.get(typeName) || {}
+      this._preparedNodesCache.get(typeName) || {}
     )
 
     if (!_.isEmpty(actualFieldsToResolve)) {
@@ -514,18 +473,15 @@ class LocalNodeModel {
 
         resolvedNodes.set(node.id, resolvedFields)
       }
-      // Don't overwrite newer values if nodes changed in the meantime
-      if (
-        resolvedNodes.size &&
-        preparedNodesCache === this._preparedNodesCache
-      ) {
+      // Don't overwrite what the new node model resolved with stale values
+      if (resolvedNodes.size && !this.isReplaced) {
         await saveResolvedNodes(typeName, resolvedNodes)
       }
-      preparedNodesCache.set(
+      this._preparedNodesCache.set(
         typeName,
         _.merge(
           {},
-          preparedNodesCache.get(typeName) || {},
+          this._preparedNodesCache.get(typeName) || {},
           actualFieldsToResolve
         )
       )

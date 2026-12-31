@@ -464,7 +464,6 @@ export type ActionsUnion =
   | ICreateTypes
   | IDeleteCacheAction
   | IDeleteNodeAction
-  | INodeChangedDuringQueryRunAction
   | IDeletePageAction
   | IPageQueryRunAction
   | IPrintTypeDefinitions
@@ -481,6 +480,7 @@ export type ActionsUnion =
   | ISetPluginStatusAction
   | ISetProgramStatusAction
   | ISetResolvedNodesAction
+  | IClearResolvedNodesAction
   | ISetSchemaAction
   | ISetGraphQLDefinitionsAction
   | ISetSiteFlattenedPluginsAction
@@ -742,8 +742,10 @@ export interface IPageQueryRunAction {
     queryType: "page" | "static" | "slice"
     resultHash: string
     queryHash: string
-    // nodes changed while the query was running, so the result may be stale
+    // nodes changed before the query finished, so the result may be stale
     nodesChanged?: boolean
+    // the query already ran with the same stale indexes, e.g. for a page request
+    isRepeatedRun?: boolean
   }
 }
 
@@ -1064,14 +1066,13 @@ export interface IDeleteNodeAction {
   isRecursiveChildrenDelete?: boolean
 }
 
-export interface INodeChangedDuringQueryRunAction {
-  type: `NODE_CHANGED_DURING_QUERY_RUN`
-  payload: IGatsbyNode
-}
-
 export interface ISetSiteFlattenedPluginsAction {
   type: `SET_SITE_FLATTENED_PLUGINS`
   payload: IGatsbyState["flattenedPlugins"]
+}
+
+export interface IClearResolvedNodesAction {
+  type: `CLEAR_RESOLVED_NODES`
 }
 
 export interface ISetResolvedNodesAction {

@@ -202,8 +202,7 @@ export function queriesReducer(
       return state
     }
     case `CREATE_NODE`:
-    case `DELETE_NODE`:
-    case `NODE_CHANGED_DURING_QUERY_RUN`: {
+    case `DELETE_NODE`: {
       const node = action.payload
       if (!node) {
         return state
@@ -229,9 +228,13 @@ export function queriesReducer(
       return state
     }
     case `PAGE_QUERY_RUN`: {
-      const { path, nodesChanged } = action.payload
+      const { path, nodesChanged, isRepeatedRun } = action.payload
       const query = registerQuery(state, path)
-      const runs = nodesChanged ? (query.runsWithNodeChanges ?? 0) + 1 : 0
+      const previousRuns = query.runsWithNodeChanges ?? 0
+      let runs = 0
+      if (nodesChanged) {
+        runs = isRepeatedRun ? Math.max(previousRuns, 1) : previousRuns + 1
+      }
       if (runs > 0 && runs <= MAX_RUNS_WITH_NODE_CHANGES) {
         // The result may be stale, so keep the query dirty
         query.dirty = FLAG_DIRTY_DATA
