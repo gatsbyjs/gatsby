@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.16.5](https://github.com/gatsbyjs/gatsby/compare/gatsby@5.16.4...gatsby@5.16.5) (2026-12-31)
+
+
+### Bug Fixes
+
+* **gatsby:** don't blank the page when a slice fails to load ([#39755](https://github.com/gatsbyjs/gatsby/issues/39755)) ([255da59](https://github.com/gatsbyjs/gatsby/commit/255da59b244233a374cfd79f1eb40047c2d0f0a5))
+* **gatsby:** wait for functions to finish compiling before running them in develop ([#39757](https://github.com/gatsbyjs/gatsby/issues/39757)) ([6ea6ee5](https://github.com/gatsbyjs/gatsby/commit/6ea6ee5118e32bec1872a86ae6168b606d53bc79))
+
 ## [5.16.4](https://github.com/gatsbyjs/gatsby/compare/gatsby@5.16.3...gatsby@5.16.4) (2026-12-31)
 
 
