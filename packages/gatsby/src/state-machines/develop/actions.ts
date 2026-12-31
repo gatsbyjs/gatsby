@@ -7,13 +7,12 @@ import {
 } from "xstate"
 import { IBuildContext } from "../../services"
 import { actions } from "../../redux/actions"
-import { createPageDependencyBatcher } from "../../redux/actions/add-page-dependency"
 import { listenForMutations } from "../../services/listen-for-mutations"
 import { DataLayerResult } from "../data-layer"
 import { saveState } from "../../redux/save-state"
 import reporter from "gatsby-cli/lib/reporter"
 import { store } from "../../redux"
-import { IGatsbyNode, ProgramStatus } from "../../redux/types"
+import { ProgramStatus } from "../../redux/types"
 import { createWebpackWatcher } from "../../services/listen-to-webpack"
 import { callRealApi } from "../../utils/call-deferred-api"
 import {
@@ -88,40 +87,6 @@ export const setRecompiledFiles = assign<IBuildContext, AnyEventObject>(
 export const markNodesDirty = assign<IBuildContext>({
   nodesMutatedDuringQueryRun: true,
 })
-
-/**
- * Query dependencies are recorded in batches. Write out pending ones before a node
- * changes, so queries that already used that node are marked as dirty.
- */
-export const flushQueryDependencies = (): void => {
-  createPageDependencyBatcher.flush()
-}
-
-/**
- * The query runner is shared by the whole query run. Queries that run after a node
- * changed must not use indexes that were created before the change.
- */
-export const clearStaleQueryCaches: ActionFunction<
-  IBuildContext,
-  AnyEventObject
-> = ({ store, graphqlRunner }, { payload: mutation }) => {
-  // These extend a node after it was created, usually in `onCreateNode`. Queries that
-  // ran in between didn't see the change, and nothing else marks them as dirty.
-  let extendedNode: IGatsbyNode | undefined
-  if (mutation?.type === `createNodeField`) {
-    extendedNode = mutation.payload[0].node
-  } else if (mutation?.type === `createParentChildLink`) {
-    extendedNode = mutation.payload[0].parent
-  }
-
-  if (extendedNode) {
-    store?.dispatch({
-      type: `NODE_EXTENDED_DURING_QUERY_RUN`,
-      payload: extendedNode,
-    })
-  }
-  graphqlRunner?.nodeModel.clearCachesIfNodesChanged({ force: !!extendedNode })
-}
 
 export const markNodesClean = assign<IBuildContext>({
   nodesMutatedDuringQueryRun: false,
@@ -303,8 +268,6 @@ export const buildActions = {
   markSourceFilesClean,
   setRecompiledFiles,
   markNodesClean,
-  flushQueryDependencies,
-  clearStaleQueryCaches,
   incrementRecompileCount,
   resetRecompileCount,
   panicBecauseOfInfiniteLoop,

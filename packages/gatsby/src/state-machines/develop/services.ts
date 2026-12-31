@@ -5,6 +5,7 @@ import {
   recompile,
   postBootstrap,
   graphQLTypegen,
+  watchNodeChanges,
 } from "../../services"
 import {
   initializeDataMachine,
@@ -26,4 +27,5 @@ export const developServices: MachineOptions<IBuildContext, any>["services"] = {
   recompile,
   postBootstrap,
   graphQLTypegen,
+  watchNodeChanges,
 }

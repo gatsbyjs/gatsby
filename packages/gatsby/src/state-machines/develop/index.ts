@@ -132,32 +132,26 @@ const developConfig: MachineConfig<IBuildContext, any, AnyEventObject> = {
           actions: [forwardTo(`run-queries`), `markSourceFilesDirty`],
         },
         ADD_NODE_MUTATION: {
-          actions: [
-            `flushQueryDependencies`,
-            `markNodesDirty`,
-            `callApi`,
-            `clearStaleQueryCaches`,
-          ],
+          actions: [`markNodesDirty`, `callApi`],
+        },
+        // Sent by `watchNodeChanges`
+        NODE_CHANGED_DURING_QUERY_RUN: {
+          actions: `markNodesDirty`,
         },
         QUERY_RUN_REQUESTED: {
           actions: forwardTo(`run-queries`),
         },
       },
-      invoke: {
-        id: `run-queries`,
-        src: `runQueries`,
-        // This is all the data that we're sending to the child machine
-        data: ({
-          program,
-          store,
-          parentSpan,
-          gatsbyNodeGraphQLFunction,
-          graphqlRunner,
-          websocketManager,
-          pendingQueryRuns,
-          reporter,
-        }: IBuildContext): IQueryRunningContext => {
-          return {
+      invoke: [
+        {
+          id: `watch-node-changes`,
+          src: `watchNodeChanges`,
+        },
+        {
+          id: `run-queries`,
+          src: `runQueries`,
+          // This is all the data that we're sending to the child machine
+          data: ({
             program,
             store,
             parentSpan,
@@ -166,56 +160,68 @@ const developConfig: MachineConfig<IBuildContext, any, AnyEventObject> = {
             websocketManager,
             pendingQueryRuns,
             reporter,
-          }
-        },
-        onDone: [
-          {
-            // If we're at the recompile limit and nodes were mutated again then panic
+          }: IBuildContext): IQueryRunningContext => {
+            return {
+              program,
+              store,
+              parentSpan,
+              gatsbyNodeGraphQLFunction,
+              graphqlRunner,
+              websocketManager,
+              pendingQueryRuns,
+              reporter,
+            }
+          },
+          onDone: [
+            {
+              // If we're at the recompile limit and nodes were mutated again then panic
+              target: `waiting`,
+              actions: `panicBecauseOfInfiniteLoop`,
+              cond: ({
+                nodesMutatedDuringQueryRun = false,
+                nodesMutatedDuringQueryRunRecompileCount = 0,
+              }: IBuildContext): boolean =>
+                nodesMutatedDuringQueryRun &&
+                nodesMutatedDuringQueryRunRecompileCount >=
+                  RECOMPILE_PANIC_LIMIT,
+            },
+            {
+              // Nodes were mutated while querying, so we need to re-run everything
+              target: `recreatingPages`,
+              cond: ({ nodesMutatedDuringQueryRun }: IBuildContext): boolean =>
+                !!nodesMutatedDuringQueryRun,
+              actions: [
+                `markNodesClean`,
+                `incrementRecompileCount`,
+                `clearPendingQueryRuns`,
+              ],
+            },
+            {
+              // If we have no compiler (i.e. it's first run), then spin up the
+              // webpack and socket.io servers
+              target: `startingDevServers`,
+              actions: [`setQueryRunningFinished`, `clearPendingQueryRuns`],
+              cond: ({ compiler }: IBuildContext): boolean => !compiler,
+            },
+            {
+              // If source files have changed, then recompile the JS bundle
+              target: `recompiling`,
+              cond: ({ sourceFilesDirty }: IBuildContext): boolean =>
+                !!sourceFilesDirty,
+              actions: [`clearPendingQueryRuns`],
+            },
+            {
+              // ...otherwise just wait.
+              target: `waiting`,
+              actions: [`clearPendingQueryRuns`],
+            },
+          ],
+          onError: {
+            actions: [`logError`, `clearPendingQueryRuns`],
             target: `waiting`,
-            actions: `panicBecauseOfInfiniteLoop`,
-            cond: ({
-              nodesMutatedDuringQueryRun = false,
-              nodesMutatedDuringQueryRunRecompileCount = 0,
-            }: IBuildContext): boolean =>
-              nodesMutatedDuringQueryRun &&
-              nodesMutatedDuringQueryRunRecompileCount >= RECOMPILE_PANIC_LIMIT,
           },
-          {
-            // Nodes were mutated while querying, so we need to re-run everything
-            target: `recreatingPages`,
-            cond: ({ nodesMutatedDuringQueryRun }: IBuildContext): boolean =>
-              !!nodesMutatedDuringQueryRun,
-            actions: [
-              `markNodesClean`,
-              `incrementRecompileCount`,
-              `clearPendingQueryRuns`,
-            ],
-          },
-          {
-            // If we have no compiler (i.e. it's first run), then spin up the
-            // webpack and socket.io servers
-            target: `startingDevServers`,
-            actions: [`setQueryRunningFinished`, `clearPendingQueryRuns`],
-            cond: ({ compiler }: IBuildContext): boolean => !compiler,
-          },
-          {
-            // If source files have changed, then recompile the JS bundle
-            target: `recompiling`,
-            cond: ({ sourceFilesDirty }: IBuildContext): boolean =>
-              !!sourceFilesDirty,
-            actions: [`clearPendingQueryRuns`],
-          },
-          {
-            // ...otherwise just wait.
-            target: `waiting`,
-            actions: [`clearPendingQueryRuns`],
-          },
-        ],
-        onError: {
-          actions: [`logError`, `clearPendingQueryRuns`],
-          target: `waiting`,
         },
-      },
+      ],
       exit: assign<IBuildContext>({ shouldRunInitialTypegen: false }),
     },
     // Recompile the JS bundle

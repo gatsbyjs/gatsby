@@ -62,6 +62,9 @@ export interface NodeModel {
   getFieldValue(node: Node, fieldPath: string): Promise<any>;
 }
 
+// Resolvers can change nodes too, so this could go on forever
+const MAX_PREPARE_ATTEMPTS = 3
+
 class LocalNodeModel {
   constructor({
     schema,
@@ -78,8 +81,9 @@ class LocalNodeModel {
     this._prepareNodesQueues = {}
     this._prepareNodesPromises = {}
     this._preparedNodesCache = new Map()
-    this._pendingNodeWrites = undefined
-    this._lastResolvedNodesCache = undefined
+    // Number of node changes since this model was created (only tracked during query
+    // running in `gatsby develop`)
+    this.nodeChangeCount = 0
     this.replaceFiltersCache()
   }
 
@@ -117,35 +121,24 @@ class LocalNodeModel {
   }
 
   /**
-   * Call this after a node mutation if queries can still run with this model.
+   * Call this after a node changed if queries can still run with this model.
    * Clears everything that was derived from the previous set of nodes.
-   *
-   * @param {Object} [options]
-   * @param {boolean} [options.force] Clear even if no node was created or deleted,
-   * e.g. because a field was added to an existing node
    */
-  clearCachesIfNodesChanged({ force = false } = {}) {
-    // This is replaced whenever a node is created or deleted, but not if an
-    // unchanged node is only touched
-    const { resolvedNodesCache } = store.getState()
-    if (!force && resolvedNodesCache === this._lastResolvedNodesCache) {
-      return
-    }
-    this._lastResolvedNodesCache = resolvedNodesCache
+  onNodeChanged() {
+    this.nodeChangeCount++
     this.replaceFiltersCache()
     // Resolved fields were dropped from the store, so they have to be resolved again
     this._preparedNodesCache = new Map()
-    this._pendingNodeWrites = getDataStore().ready()
   }
 
   /**
    * New nodes can't be found by type until they are written to the data store
    */
-  async _waitForPendingNodeWrites() {
-    let pendingNodeWrites
-    while (pendingNodeWrites !== this._pendingNodeWrites) {
-      pendingNodeWrites = this._pendingNodeWrites
-      await pendingNodeWrites
+  async _waitForNodeWrites() {
+    let waitedFor = 0
+    while (waitedFor !== this.nodeChangeCount) {
+      waitedFor = this.nodeChangeCount
+      await getDataStore().ready()
     }
   }
 
@@ -301,21 +294,25 @@ class LocalNodeModel {
       fields
     )
 
-    await this._waitForPendingNodeWrites()
-    const preparedNodesCache = this._preparedNodesCache
+    let nodeChangeCount
+    let attempts = 0
+    do {
+      await this._waitForNodeWrites()
+      nodeChangeCount = this.nodeChangeCount
 
-    for (const nodeTypeName of nodeTypeNames) {
-      const gqlNodeType = this.schema.getType(nodeTypeName)
-      await this.prepareNodes(gqlNodeType, fields, fieldsToResolve)
-    }
+      for (const nodeTypeName of nodeTypeNames) {
+        const gqlNodeType = this.schema.getType(nodeTypeName)
+        await this.prepareNodes(gqlNodeType, fields, fieldsToResolve)
+      }
+      // If nodes changed in the meantime, resolved fields are incomplete
+    } while (
+      nodeChangeCount !== this.nodeChangeCount &&
+      ++attempts < MAX_PREPARE_ATTEMPTS
+    )
 
-    await this._waitForPendingNodeWrites()
-    // If nodes changed in the meantime, new nodes may not have resolved fields yet,
-    // so don't share the index with other queries
+    // If they still are, at least don't share the index with other queries
     const filtersCache =
-      preparedNodesCache === this._preparedNodesCache
-        ? this._filtersCache
-        : new Map()
+      nodeChangeCount === this.nodeChangeCount ? this._filtersCache : new Map()
 
     if (materializationActivity) {
       materializationActivity.end()
@@ -517,7 +514,11 @@ class LocalNodeModel {
 
         resolvedNodes.set(node.id, resolvedFields)
       }
-      if (resolvedNodes.size) {
+      // Don't overwrite newer values if nodes changed in the meantime
+      if (
+        resolvedNodes.size &&
+        preparedNodesCache === this._preparedNodesCache
+      ) {
         await saveResolvedNodes(typeName, resolvedNodes)
       }
       preparedNodesCache.set(

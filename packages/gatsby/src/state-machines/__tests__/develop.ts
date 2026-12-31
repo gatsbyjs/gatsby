@@ -7,9 +7,7 @@ const actions = {
   assignStoreAndWorkerPool: jest.fn(),
   assignServiceResult: jest.fn(),
   callApi: jest.fn(),
-  clearStaleQueryCaches: jest.fn(),
   finishParentSpan: jest.fn(),
-  flushQueryDependencies: jest.fn(),
   saveDbState: jest.fn(),
   logError: jest.fn(),
   panic: jest.fn(),
@@ -25,6 +23,7 @@ const services = {
   recompile: jest.fn(),
   waitForMutations: jest.fn(),
   recreatePages: jest.fn(),
+  watchNodeChanges: jest.fn(),
 }
 
 const throwService = async (): Promise<void> => {
@@ -121,32 +120,26 @@ describe(`the top-level develop state machine`, () => {
     expect(actions.callApi).toHaveBeenCalled()
   })
 
-  it(`records pending query dependencies before running a node mutation during query running`, () => {
+  it(`watches node changes only during query running`, () => {
+    const stopWatching = jest.fn()
+    services.watchNodeChanges.mockReturnValue(() => stopWatching)
     const service = interpret(machine)
     service.start()
     service.send(`done.invoke.initialize`)
     service.send(`done.invoke.initialize-data`)
+    expect(services.watchNodeChanges).not.toHaveBeenCalled()
     service.send(`done.invoke.post-bootstrap`)
-    expect(actions.flushQueryDependencies).not.toHaveBeenCalled()
+    expect(services.watchNodeChanges).toHaveBeenCalledTimes(1)
+    expect(stopWatching).not.toHaveBeenCalled()
 
-    service.send(`ADD_NODE_MUTATION`, { payload: { foo: 1 } })
-    expect(actions.flushQueryDependencies).toHaveBeenCalledTimes(1)
-    expect(actions.flushQueryDependencies).toHaveBeenCalledBefore(
-      actions.callApi
-    )
-  })
+    service.send(`NODE_CHANGED_DURING_QUERY_RUN`)
+    expect(service.state.context.nodesMutatedDuringQueryRun).toBeTruthy()
 
-  it(`clears stale query caches after running a node mutation during query running`, () => {
-    const service = interpret(machine)
-    service.start()
-    service.send(`done.invoke.initialize`)
-    service.send(`done.invoke.initialize-data`)
-    service.send(`done.invoke.post-bootstrap`)
-    expect(actions.clearStaleQueryCaches).not.toHaveBeenCalled()
-
-    service.send(`ADD_NODE_MUTATION`, { payload: { foo: 1 } })
-    expect(actions.clearStaleQueryCaches).toHaveBeenCalledTimes(1)
-    expect(actions.clearStaleQueryCaches).toHaveBeenCalledAfter(actions.callApi)
+    service.send(`done.invoke.run-queries`)
+    expect(stopWatching).toHaveBeenCalledTimes(1)
+    expect(
+      service.state.context.nodesMutatedDuringQueryRunRecompileCount
+    ).toEqual(1)
   })
 
   it(`increments the recompile count if nodes were mutated during query running`, () => {

@@ -879,85 +879,58 @@ describe(`delete node`, () => {
   )
 })
 
-describe(`node mutations while a query is running`, () => {
-  const node = { id: `foo-1`, internal: { type: `Foo` } }
-  const mutate = (
-    state: QueriesState,
-    type: `CREATE_NODE` | `DELETE_NODE`
-  ): QueriesState => reducer(state, { type, payload: node } as any)
-
-  const dependencies = [
-    [`node`, { nodeId: `foo-1` }],
-    [`connection`, { connection: `Foo` }],
-  ] as const
-  const mutations = [`CREATE_NODE`, `DELETE_NODE`] as const
-  const cases = dependencies.flatMap(([name, dependency]) =>
-    mutations.map(mutation => [mutation, name, dependency] as const)
-  )
+describe(`node changes while queries are running`, () => {
+  const run = (nodesChanged: boolean): void => {
+    state = startQuery(state, { path: `/foo` })
+    state = reducer(state, {
+      type: `PAGE_QUERY_RUN`,
+      payload: { path: `/foo`, nodesChanged },
+    } as any)
+  }
 
   beforeEach(() => {
     state = createPage(state, Pages.foo)
-    state = startQuery(state, { path: `/foo` })
   })
 
-  it.each(cases)(
-    `keeps the query dirty after it finishes (%s, %s dependency)`,
-    (mutation, _name, dependency) => {
-      state = addDependency(state, { path: `/foo`, ...dependency })
-      state = mutate(state, mutation)
-      state = finishQuery(state, { path: `/foo` })
+  it(`keeps the query dirty until it runs without node changes`, () => {
+    run(true)
+    expect(state.trackedQueries.get(`/foo`)).toMatchObject({
+      dirty: FLAG_DIRTY_DATA,
+      running: 0,
+    })
+    run(false)
+    expect(state.trackedQueries.get(`/foo`)).toEqual({ dirty: 0, running: 0 })
+  })
 
-      expect(state.trackedQueries.get(`/foo`)).toMatchObject({
-        dirty: FLAG_DIRTY_DATA,
-        running: 0,
-      })
-    }
-  )
-
-  it(`stops keeping the query dirty if its data changes on every run`, () => {
+  it(`stops keeping the query dirty if nodes change on every run`, () => {
     let runs = 0
     do {
-      state = startQuery(state, { path: `/foo` })
-      state = addDependency(state, { path: `/foo`, connection: `Foo` })
-      state = mutate(state, `CREATE_NODE`)
-      state = finishQuery(state, { path: `/foo` })
+      run(true)
       runs++
     } while (state.trackedQueries.get(`/foo`)?.dirty && runs < 20)
 
-    // has to be below RECOMPILE_PANIC_LIMIT of the develop state machine
     expect(runs).toBe(4)
     expect(state.trackedQueries.get(`/foo`)).toEqual({ dirty: 0, running: 0 })
-
-    // later changes still mark it as dirty
-    state = mutate(state, `CREATE_NODE`)
-    expect(state.trackedQueries.get(`/foo`)?.dirty).toBe(FLAG_DIRTY_DATA)
   })
 
-  it(`ignores data changes from an earlier run that didn't finish`, () => {
-    state = addDependency(state, { path: `/foo`, nodeId: `foo-1` })
-    state = mutate(state, `CREATE_NODE`)
-    // the run failed, so the query is started again without being finished
-    state = runQuery(state, { path: `/foo` })
-
-    expect(state.trackedQueries.get(`/foo`)).toEqual({ dirty: 0, running: 0 })
-  })
-
-  it(`marks the query as clean after it re-runs without further mutations`, () => {
-    state = addDependency(state, { path: `/foo`, nodeId: `foo-1` })
-    state = mutate(state, `CREATE_NODE`)
-    state = finishQuery(state, { path: `/foo` })
-    state = runQuery(state, { path: `/foo` })
-
-    expect(state.trackedQueries.get(`/foo`)).toEqual({ dirty: 0, running: 0 })
-  })
-
-  it(`marks the query as clean if the mutated node is not its dependency`, () => {
-    state = addDependency(state, { path: `/foo`, nodeId: `other` })
-    state = mutate(state, `CREATE_NODE`)
-    state = finishQuery(state, { path: `/foo` })
-
-    expect(state.trackedQueries.get(`/foo`)).toEqual({ dirty: 0, running: 0 })
-  })
+  it.each([
+    [`node`, { nodeId: `foo-1` }],
+    [`connection`, { connection: `Foo` }],
+  ])(
+    `marks finished queries with a %s dependency as dirty`,
+    (_, dependency) => {
+      run(false)
+      state = reducer(state, {
+        type: `CREATE_COMPONENT_DEPENDENCY`,
+        payload: [{ path: `/foo`, ...dependency }],
+      } as any)
+      state = reducer(state, {
+        type: `NODE_CHANGED_DURING_QUERY_RUN`,
+        payload: { id: `foo-1`, internal: { type: `Foo` } },
+      } as any)
+      expect(state.trackedQueries.get(`/foo`)?.dirty).toBe(FLAG_DIRTY_DATA)
+    }
+  )
 })
 
 describe(`delete cache`, () => {
@@ -1174,16 +1147,6 @@ function finishQuery(
     state,
     pageQueryRun(payload as IPageQueryRunAction["payload"], {} as any)
   )
-}
-
-function addDependency(
-  state: QueriesState,
-  dependency: ICreatePageDependencyAction["payload"][number]
-): QueriesState {
-  return reducer(state, {
-    type: `CREATE_COMPONENT_DEPENDENCY`,
-    payload: [dependency],
-  })
 }
 
 function removeStaticQuery(state: QueriesState, queryId: string): QueriesState {

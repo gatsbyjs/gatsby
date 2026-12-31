@@ -13,6 +13,7 @@ export { runStaticQueries } from "./run-static-queries"
 export { runPageQueries } from "./run-page-queries"
 export { runSliceQueries } from "./run-slice-queries"
 
+export { watchNodeChanges } from "./watch-node-changes"
 export { waitUntilAllJobsComplete } from "../utils/wait-until-jobs-complete"
 export { runMutationBatch } from "./run-mutation-batch"
 export { recompile } from "./recompile"

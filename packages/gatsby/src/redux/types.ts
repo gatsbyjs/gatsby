@@ -245,8 +245,8 @@ export interface IStateProgram extends IProgram {
 export interface IQueryState {
   dirty: number
   running: number
-  // number of consecutive runs during which the data of the query changed
-  dataChangedRuns?: number
+  // number of consecutive runs during which nodes changed
+  runsWithNodeChanges?: number
 }
 
 export interface IComponentState {
@@ -464,7 +464,7 @@ export type ActionsUnion =
   | ICreateTypes
   | IDeleteCacheAction
   | IDeleteNodeAction
-  | INodeExtendedDuringQueryRunAction
+  | INodeChangedDuringQueryRunAction
   | IDeletePageAction
   | IPageQueryRunAction
   | IPrintTypeDefinitions
@@ -742,6 +742,8 @@ export interface IPageQueryRunAction {
     queryType: "page" | "static" | "slice"
     resultHash: string
     queryHash: string
+    // nodes changed while the query was running, so the result may be stale
+    nodesChanged?: boolean
   }
 }
 
@@ -1062,8 +1064,8 @@ export interface IDeleteNodeAction {
   isRecursiveChildrenDelete?: boolean
 }
 
-export interface INodeExtendedDuringQueryRunAction {
-  type: `NODE_EXTENDED_DURING_QUERY_RUN`
+export interface INodeChangedDuringQueryRunAction {
+  type: `NODE_CHANGED_DURING_QUERY_RUN`
   payload: IGatsbyNode
 }
 

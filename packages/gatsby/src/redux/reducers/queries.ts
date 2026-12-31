@@ -18,12 +18,9 @@ export const FLAG_DIRTY_PAGE_CONTEXT = 0b1000
 export const FLAG_ERROR_EXTRACTION = 0b0001
 
 export const FLAG_RUNNING_INFLIGHT = 0b0001
-// data that the query depends on changed after the query started running
-export const FLAG_RUNNING_DATA_CHANGED = 0b0010
 
-// A resolver can change the data of its own query on every run. Stop re-running such
-// queries before the develop state machine panics (see RECOMPILE_PANIC_LIMIT there)
-const MAX_DATA_CHANGED_RUNS = 3
+// A resolver can change nodes on every run of its query. Stop re-running it at some point
+const MAX_RUNS_WITH_NODE_CHANGES = 3
 
 const initialState = (): IGatsbyState["queries"] => {
   return {
@@ -200,14 +197,13 @@ export function queriesReducer(
       state = clearConnectionDependencies(state, path)
       const query = state.trackedQueries.get(path)
       if (query) {
-        // Drop flags of a previous run that didn't finish
-        query.running = FLAG_RUNNING_INFLIGHT
+        query.running = setFlag(query.running, FLAG_RUNNING_INFLIGHT)
       }
       return state
     }
     case `CREATE_NODE`:
     case `DELETE_NODE`:
-    case `NODE_EXTENDED_DURING_QUERY_RUN`: {
+    case `NODE_CHANGED_DURING_QUERY_RUN`: {
       const node = action.payload
       if (!node) {
         return state
@@ -219,32 +215,30 @@ export function queriesReducer(
       for (const queryId of queriesByNode) {
         const query = state.trackedQueries.get(queryId)
         if (query) {
-          markDataDirty(query)
+          query.dirty = setFlag(query.dirty, FLAG_DIRTY_DATA)
           state = trackDirtyQuery(state, queryId)
         }
       }
       for (const queryId of queriesByConnection) {
         const query = state.trackedQueries.get(queryId)
         if (query) {
-          markDataDirty(query)
+          query.dirty = setFlag(query.dirty, FLAG_DIRTY_DATA)
           state = trackDirtyQuery(state, queryId)
         }
       }
       return state
     }
     case `PAGE_QUERY_RUN`: {
-      const { path } = action.payload
+      const { path, nodesChanged } = action.payload
       const query = registerQuery(state, path)
-      const dataChangedRuns = hasFlag(query.running, FLAG_RUNNING_DATA_CHANGED)
-        ? (query.dataChangedRuns ?? 0) + 1
-        : 0
-      if (dataChangedRuns > 0 && dataChangedRuns <= MAX_DATA_CHANGED_RUNS) {
+      const runs = nodesChanged ? (query.runsWithNodeChanges ?? 0) + 1 : 0
+      if (runs > 0 && runs <= MAX_RUNS_WITH_NODE_CHANGES) {
         // The result may be stale, so keep the query dirty
         query.dirty = FLAG_DIRTY_DATA
-        query.dataChangedRuns = dataChangedRuns
+        query.runsWithNodeChanges = runs
       } else {
         query.dirty = 0
-        delete query.dataChangedRuns
+        delete query.runsWithNodeChanges
       }
       query.running = 0
       return state
@@ -285,13 +279,6 @@ function setFlag(allFlags: number, flag: number, set = true): number {
     allFlags = 0
   }
   return set ? allFlags | flag : allFlags & ~flag
-}
-
-function markDataDirty(query: IQueryState): void {
-  query.dirty = setFlag(query.dirty, FLAG_DIRTY_DATA)
-  if (hasFlag(query.running, FLAG_RUNNING_INFLIGHT)) {
-    query.running = setFlag(query.running, FLAG_RUNNING_DATA_CHANGED)
-  }
 }
 
 export function hasFlag(allFlags: number, flag: number): boolean {
