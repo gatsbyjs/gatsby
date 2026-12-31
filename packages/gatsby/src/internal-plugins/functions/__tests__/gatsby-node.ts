@@ -16,6 +16,17 @@ jest.mock(`gatsby-cli/lib/reporter`, () => {
   return { error: jest.fn(), log: jest.fn(), verbose: jest.fn() }
 })
 
+// Disable webpack's disk cache. All compilers created here share a cache directory,
+// and closing one never finishes if another one moves its cache file first.
+jest.mock(
+  `webpack`,
+  () =>
+    new Proxy(jest.requireActual(`webpack`), {
+      apply: (webpack, thisArg, [config, ...rest]): unknown =>
+        webpack({ ...config, cache: false }, ...rest),
+    })
+)
+
 jest.setTimeout(30000)
 
 describe(`functions in develop`, () => {
@@ -102,11 +113,11 @@ describe(`functions in develop`, () => {
     server.closeAllConnections?.()
     await new Promise(resolve => server.close(resolve))
     await Promise.all(watchSpy.mock.results.map(({ value }) => value.close()))
-    // Close compilers one by one, as they write to the same cache directory when
-    // closing. Closing them all at once sometimes never finishes.
-    for (const compiler of compilerSpy.mock.contexts) {
-      await new Promise(resolve => compiler.close(resolve))
-    }
+    await Promise.all(
+      compilerSpy.mock.contexts.map(
+        compiler => new Promise(resolve => compiler.close(resolve))
+      )
+    )
     jest.restoreAllMocks()
     process.env.gatsby_executing_command = originalCommand
     await fs.remove(directory)
