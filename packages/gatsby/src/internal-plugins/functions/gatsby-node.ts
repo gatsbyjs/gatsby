@@ -55,19 +55,14 @@ async function ensureFunctionIsCompiled(
     return
   }
 
-  const isAlreadyRequested =
-    compiledFunctionsEmitter.listenerCount(relativeCompiledFilePath) > 0
-  const compiled = new Promise<void>(resolve => {
+  // Restart webpack by touching the file. Do this on every request, as a previous
+  // touch may not have led to a successful compilation.
+  const time = new Date()
+  fs.utimesSync(originalAbsoluteFilePath, time, time)
+
+  await new Promise<void>(resolve => {
     compiledFunctionsEmitter.once(relativeCompiledFilePath, resolve)
   })
-
-  if (!isAlreadyRequested) {
-    // Restart webpack by touching the file.
-    const time = new Date()
-    fs.utimesSync(originalAbsoluteFilePath, time, time)
-  }
-
-  await compiled
 }
 
 // Create glob type w/ glob, plugin name, root path

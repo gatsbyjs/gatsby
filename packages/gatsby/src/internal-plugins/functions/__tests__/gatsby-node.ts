@@ -4,6 +4,7 @@
 import chokidar from "chokidar"
 import express from "express"
 import fs from "fs-extra"
+import { slash } from "gatsby-core-utils"
 import gracefulFs from "graceful-fs"
 import http from "http"
 import type { AddressInfo } from "net"
@@ -15,7 +16,7 @@ jest.mock(`gatsby-cli/lib/reporter`, () => {
   return { error: jest.fn(), log: jest.fn(), verbose: jest.fn() }
 })
 
-jest.setTimeout(60000)
+jest.setTimeout(30000)
 
 describe(`functions in develop`, () => {
   const originalCommand = process.env.gatsby_executing_command
@@ -35,34 +36,45 @@ describe(`functions in develop`, () => {
   let watchSpy: jest.SpyInstance
   let compilerSpy: jest.SpyInstance
 
-  beforeEach(async () => {
+  async function request(
+    name: string
+  ): Promise<{ status: number; body: string }> {
+    const { port } = server.address() as AddressInfo
+    const res = await fetch(`http://127.0.0.1:${port}/api/${name}`)
+    return { status: res.status, body: await res.text() }
+  }
+
+  beforeAll(async () => {
     process.env.gatsby_executing_command = `develop`
-    watchSpy = jest.spyOn(chokidar, `watch`)
+
+    // Requests touch the source file, which only works once its watcher is ready
+    const watchersReady: Array<Promise<void>> = []
+    const watch = chokidar.watch
+    watchSpy = jest.spyOn(chokidar, `watch`).mockImplementation((...args) => {
+      const watcher = watch(...args)
+      watchersReady.push(
+        new Promise(resolve => {
+          watcher.once(`ready`, () => resolve())
+        })
+      )
+      return watcher
+    })
     compilerSpy = jest.spyOn(webpack.Compiler.prototype, `watch`)
 
-    directory = await fs.realpath(
-      await fs.mkdtemp(path.join(os.tmpdir(), `gatsby-functions-`))
-    )
-    await fs.outputFile(
-      path.join(directory, `src/api/test.js`),
-      `export default function handler(req, res) { res.send("ok") }`
-    )
-  })
-
-  afterEach(async () => {
-    await new Promise(resolve => server.close(resolve))
-    await Promise.all(watchSpy.mock.results.map(({ value }) => value.close()))
-    await Promise.all(
-      compilerSpy.mock.contexts.map(
-        compiler => new Promise(resolve => compiler.close(resolve))
+    // Gatsby normalizes the site directory like this too. Without it, the globs
+    // to watch don't work on Windows.
+    directory = slash(
+      await fs.realpath(
+        await fs.mkdtemp(path.join(os.tmpdir(), `gatsby-functions-`))
       )
     )
-    jest.restoreAllMocks()
-    process.env.gatsby_executing_command = originalCommand
-    await fs.remove(directory)
-  })
+    for (const name of [`slow-write`, `lost-touch`]) {
+      await fs.outputFile(
+        path.join(directory, `src/api/${name}.js`),
+        `export default function handler(req, res) { res.send("${name}") }`
+      )
+    }
 
-  it(`waits for a function to be fully written before running it`, async () => {
     const { onPreBootstrap, onCreateDevServer } = require(`../gatsby-node`)
     const state = {
       program: { directory },
@@ -82,20 +94,33 @@ describe(`functions in develop`, () => {
     await onCreateDevServer({ reporter, app, store })
     server = http.createServer(app)
     await new Promise<void>(resolve => server.listen(0, resolve))
-    const { port } = server.address() as AddressInfo
-    const request = async (): Promise<{ status: number; body: string }> => {
-      const res = await fetch(`http://127.0.0.1:${port}/api/test`)
-      return { status: res.status, body: await res.text() }
-    }
+    await Promise.all(watchersReady)
+  })
 
+  afterAll(async () => {
+    // Don't wait for requests that are stuck because a test failed
+    server.closeAllConnections?.()
+    await new Promise(resolve => server.close(resolve))
+    await Promise.all(watchSpy.mock.results.map(({ value }) => value.close()))
+    await Promise.all(
+      compilerSpy.mock.contexts.map(
+        compiler => new Promise(resolve => compiler.close(resolve))
+      )
+    )
+    jest.restoreAllMocks()
+    process.env.gatsby_executing_command = originalCommand
+    await fs.remove(directory)
+  })
+
+  it(`waits for a function to be fully written before running it`, async () => {
     // Leave the compiled function half-written for a while
-    const compiledFile = path.join(directory, `.cache`, `functions`, `test.js`)
+    const compiledFile = path.join(directory, `.cache/functions/slow-write.js`)
     const writeFile: any = gracefulFs.writeFile
     let onHalfWritten
     const halfWritten = new Promise(resolve => {
       onHalfWritten = resolve
     })
-    jest.spyOn(gracefulFs, `writeFile`).mockImplementation(((
+    const writeSpy = jest.spyOn(gracefulFs, `writeFile`).mockImplementation(((
       file,
       content,
       ...rest
@@ -109,11 +134,30 @@ describe(`functions in develop`, () => {
       setTimeout(() => writeFile(file, content, ...rest), 1000)
     }) as any)
 
-    const firstRequest = request()
+    const firstRequest = request(`slow-write`)
     await halfWritten
-    const secondRequest = request()
+    const secondRequest = request(`slow-write`)
 
-    const ok = { status: 200, body: `ok` }
+    const ok = { status: 200, body: `slow-write` }
     expect(await Promise.all([firstRequest, secondRequest])).toEqual([ok, ok])
+    writeSpy.mockRestore()
+  })
+
+  it(`compiles on a later request if an earlier one didn't lead to it`, async () => {
+    let onTouch
+    const touched = new Promise(resolve => {
+      onTouch = resolve
+    })
+    const touchSpy = jest
+      .spyOn(fs, `utimesSync`)
+      .mockImplementationOnce(() => onTouch())
+
+    const firstRequest = request(`lost-touch`)
+    await touched
+    const secondRequest = request(`lost-touch`)
+
+    const ok = { status: 200, body: `lost-touch` }
+    expect(await Promise.all([firstRequest, secondRequest])).toEqual([ok, ok])
+    touchSpy.mockRestore()
   })
 })
