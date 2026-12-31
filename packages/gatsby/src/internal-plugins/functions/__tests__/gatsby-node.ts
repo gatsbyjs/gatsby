@@ -68,7 +68,7 @@ describe(`functions in develop`, () => {
         await fs.mkdtemp(path.join(os.tmpdir(), `gatsby-functions-`))
       )
     )
-    for (const name of [`slow-write`, `lost-touch`]) {
+    for (const name of [`slow-write`, `lost-touch`, `deleted`]) {
       await fs.outputFile(
         path.join(directory, `src/api/${name}.js`),
         `export default function handler(req, res) { res.send("${name}") }`
@@ -159,5 +159,16 @@ describe(`functions in develop`, () => {
     const ok = { status: 200, body: `lost-touch` }
     expect(await Promise.all([firstRequest, secondRequest])).toEqual([ok, ok])
     touchSpy.mockRestore()
+  })
+
+  it(`compiles a function again if its compiled file was deleted`, async () => {
+    const compiledFile = path.join(directory, `.cache/functions/deleted.js`)
+    const ok = { status: 200, body: `deleted` }
+
+    expect(await request(`deleted`)).toEqual(ok)
+    await fs.remove(compiledFile)
+    expect(await request(`deleted`)).toEqual(ok)
+    // Jest caches the module, so the response alone doesn't prove it's back
+    expect(await fs.pathExists(compiledFile)).toBe(true)
   })
 })

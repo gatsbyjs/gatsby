@@ -33,14 +33,23 @@ interface IGlobPattern {
 const activeDevelopmentFunctions = new Set<IGatsbyFunction>()
 let activeEntries = {}
 
-// Functions that webpack has finished compiling. We can't check for the compiled
-// file instead, as it already exists while webpack is still writing it.
+// Functions that webpack has finished compiling. Checking for the compiled file
+// isn't enough, as it already exists while webpack is still writing it.
 const compiledFunctions = new Set<string>()
 const compiledFunctionsEmitter = new EventEmitter().setMaxListeners(0)
 
-function markFunctionsAsCompiled(stats: webpack.Stats): void {
+function markFunctionsAsCompiled(
+  stats: webpack.Stats,
+  compiledFunctionsDir: string
+): void {
   for (const name of stats.compilation.entrypoints.keys()) {
     const relativeCompiledFilePath = `${name}.js`
+    // Webpack doesn't write unchanged files again, even if they were deleted.
+    if (
+      !fs.existsSync(path.join(compiledFunctionsDir, relativeCompiledFilePath))
+    ) {
+      continue
+    }
     compiledFunctions.add(relativeCompiledFilePath)
     compiledFunctionsEmitter.emit(relativeCompiledFilePath)
   }
@@ -49,10 +58,18 @@ function markFunctionsAsCompiled(stats: webpack.Stats): void {
 async function ensureFunctionIsCompiled(
   functionObj: IGatsbyFunction
 ): Promise<void> {
-  const { relativeCompiledFilePath, originalAbsoluteFilePath } = functionObj
+  const {
+    relativeCompiledFilePath,
+    absoluteCompiledFilePath,
+    originalAbsoluteFilePath,
+  } = functionObj
 
   if (compiledFunctions.has(relativeCompiledFilePath)) {
-    return
+    if (fs.existsSync(absoluteCompiledFilePath)) {
+      return
+    }
+    // The compiled file was deleted, so it needs to be compiled again.
+    compiledFunctions.delete(relativeCompiledFilePath)
   }
 
   // Restart webpack by touching the file. Do this on every request, as a previous
@@ -484,7 +501,7 @@ export async function onPreBootstrap({
           reporter.error(formatted.errors)
 
           if (stats) {
-            markFunctionsAsCompiled(stats)
+            markFunctionsAsCompiled(stats, compiledFunctionsDir)
           }
         }
 
