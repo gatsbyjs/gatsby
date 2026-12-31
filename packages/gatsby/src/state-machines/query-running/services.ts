@@ -9,6 +9,7 @@ import {
   waitUntilAllJobsComplete,
   writeOutRedirects,
 } from "../../services"
+import { waitUntilNodeMutationsComplete } from "../../utils/node-mutations-in-progress"
 import { IQueryRunningContext } from "./types"
 
 export const queryRunningServices: MachineOptions<
@@ -21,6 +22,10 @@ export const queryRunningServices: MachineOptions<
   runStaticQueries,
   runPageQueries,
   runSliceQueries,
-  waitUntilAllJobsComplete,
+  waitUntilAllJobsComplete: async () => {
+    // `onCreateNode` can still add fields or child nodes that queries depend on
+    await waitUntilNodeMutationsComplete()
+    await waitUntilAllJobsComplete()
+  },
   writeOutRedirects,
 }
