@@ -120,11 +120,11 @@ describe(`Every resources available`, () => {
   runTests(`Every resource available`)
 })
 
-describe(`Missing top level resources`, () => {
-  describe(`Deleted app chunk assets`, () => {
+const runBlockedChunkScenario = (label, chunkName) => {
+  describe(`Deleted ${label} chunk assets`, () => {
     beforeEach(() => {
       cy.task("getAssetsForChunk", {
-        filter: "app",
+        filter: chunkName,
       }).then(urls => {
         for (const url of urls) {
           cy.intercept(url, {
@@ -139,14 +139,22 @@ describe(`Missing top level resources`, () => {
     afterEach(() => {
       // check if assets are actually stubbed
       cy.task("getAssetsForChunk", {
-        filter: "app",
+        filter: chunkName,
       }).then(urls => {
         expect(Object.keys(cy.state("routes")).length).to.equal(urls.length)
       })
     })
 
-    runTests(`Blocked "app" chunk`)
+    runTests(`Blocked "${label}" chunk`)
   })
+}
+
+describe(`Missing top level resources`, () => {
+  runBlockedChunkScenario(`app`, `app`)
+})
+
+describe(`Missing slice resources`, () => {
+  runBlockedChunkScenario(`footer slice`, `slice---src-components-footer-js`)
 })
 
 runSuiteForPage(`Index`, `/`)

@@ -415,6 +415,41 @@ describe(`Production loader`, () => {
       expect(emitter.emit).toHaveBeenCalledTimes(0)
     })
 
+    it(`should return an error when a slice component cannot be loaded`, async () => {
+      const chunkError = new Error(`Loading chunk failed`)
+      const asyncRequires = createAsyncRequires({
+        chunk: () => Promise.resolve(`instance`),
+        slice: () => Promise.reject(chunkError),
+      })
+      mock.get(`/slice-data/footer.json`, (req, res) =>
+        res.status(200).body(
+          JSON.stringify({
+            componentChunkName: `slice`,
+            result: { sliceContext: {} },
+            staticQueryHashes: [],
+          })
+        )
+      )
+      const prodLoader = new ProdLoader(asyncRequires, [])
+      prodLoader.loadPageDataJson = jest.fn(() =>
+        Promise.resolve({
+          payload: {
+            path: `/mypage/`,
+            componentChunkName: `chunk`,
+            staticQueryHashes: [],
+            slicesMap: { footer: `footer` },
+          },
+          status: `success`,
+        })
+      )
+
+      expect(await prodLoader.loadPage(`/mypage/`)).toEqual({
+        error: chunkError,
+        status: `error`,
+      })
+      expect(emitter.emit).toHaveBeenCalledTimes(0)
+    })
+
     it(`should return an error pageData contains an error`, async () => {
       const asyncRequires = createAsyncRequires({
         chunk: () => Promise.resolve(`instance`),
