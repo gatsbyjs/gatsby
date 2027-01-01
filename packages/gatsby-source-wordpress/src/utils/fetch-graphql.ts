@@ -295,6 +295,10 @@ const getLowerRequestConcurrencyOptionMessage = (): string => {
 }`
 }
 
+interface IGraphQLAxiosResponse extends AxiosResponse {
+  headers: AxiosResponse["headers"] & { "content-type": string }
+}
+
 interface IHandleFetchErrors {
   e: Error
   reporter: GatsbyReporter
@@ -302,7 +306,7 @@ interface IHandleFetchErrors {
   timeout: number
   pluginOptions: IPluginOptions
   query: string
-  response: AxiosResponse
+  response: IGraphQLAxiosResponse
   errorContext: string
   variables?: IJSON
   isFirstRequest?: boolean
@@ -498,9 +502,9 @@ ${slackChannelSupportMessage}`
     try {
       const urlWithoutTrailingSlash = url.replace(/\/$/, ``)
 
-      const response: AxiosResponse = await moduleHelpers
+      const response = await moduleHelpers
         .getHttp(limit)
-        .post(
+        .post<unknown, IGraphQLAxiosResponse>(
           `${urlWithoutTrailingSlash}/graphql`,
           { query, variables },
           requestOptions
@@ -733,7 +737,7 @@ const fetchGraphql = async ({
   const missingCredentials =
     !htaccessCredentials.password || !htaccessCredentials.username
 
-  let response: AxiosResponse
+  let response: IGraphQLAxiosResponse
 
   try {
     const requestOptions: AxiosRequestConfig = {
@@ -749,7 +753,11 @@ const fetchGraphql = async ({
       (bail: (e: Error) => void) =>
         moduleHelpers
           .getHttp(limit)
-          .post(url, { query, variables }, requestOptions)
+          .post<unknown, IGraphQLAxiosResponse>(
+            url,
+            { query, variables },
+            requestOptions
+          )
           .catch(e => {
             if (!errorIs500ish(e)) {
               // for any error that is not a 50x error, we bail, meaning we stop retrying. error will be thrown one level higher
