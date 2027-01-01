@@ -1,3 +1,4 @@
+import { EventEmitter } from "events"
 import fs from "fs-extra"
 import glob from "glob"
 import path from "path"
@@ -32,38 +33,53 @@ interface IGlobPattern {
 const activeDevelopmentFunctions = new Set<IGatsbyFunction>()
 let activeEntries = {}
 
-async function ensureFunctionIsCompiled(
-  functionObj: IGatsbyFunction,
-  compiledFunctionsDir: string
-): Promise<any> {
-  // stat the compiled function. If it's there, then return.
-  let compiledFileExists = false
-  try {
-    compiledFileExists = !!(await fs.stat(functionObj.absoluteCompiledFilePath))
-  } catch (e) {
-    // ignore
-  }
-  if (compiledFileExists) {
-    return
-  } else {
-    // Otherwise, restart webpack by touching the file and watch for the file to be
-    // compiled.
-    const time = new Date()
-    fs.utimesSync(functionObj.originalAbsoluteFilePath, time, time)
-    await new Promise(resolve => {
-      const watcher = chokidar
-        // Watch the root of the compiled function directory in .cache as chokidar
-        // can't watch files in directories that don't yet exist.
-        .watch(compiledFunctionsDir)
-        .on(`add`, async _path => {
-          if (_path === functionObj.absoluteCompiledFilePath) {
-            await watcher.close()
+// Functions that webpack has finished compiling. Checking for the compiled file
+// isn't enough, as it already exists while webpack is still writing it.
+const compiledFunctions = new Set<string>()
+const compiledFunctionsEmitter = new EventEmitter().setMaxListeners(0)
 
-            resolve(null)
-          }
-        })
-    })
+function markFunctionsAsCompiled(
+  stats: webpack.Stats,
+  compiledFunctionsDir: string
+): void {
+  for (const name of stats.compilation.entrypoints.keys()) {
+    const relativeCompiledFilePath = `${name}.js`
+    // Webpack doesn't write unchanged files again, even if they were deleted.
+    if (
+      !fs.existsSync(path.join(compiledFunctionsDir, relativeCompiledFilePath))
+    ) {
+      continue
+    }
+    compiledFunctions.add(relativeCompiledFilePath)
+    compiledFunctionsEmitter.emit(relativeCompiledFilePath)
   }
+}
+
+async function ensureFunctionIsCompiled(
+  functionObj: IGatsbyFunction
+): Promise<void> {
+  const {
+    relativeCompiledFilePath,
+    absoluteCompiledFilePath,
+    originalAbsoluteFilePath,
+  } = functionObj
+
+  if (compiledFunctions.has(relativeCompiledFilePath)) {
+    if (fs.existsSync(absoluteCompiledFilePath)) {
+      return
+    }
+    // The compiled file was deleted, so it needs to be compiled again.
+    compiledFunctions.delete(relativeCompiledFilePath)
+  }
+
+  // Restart webpack by touching the file. Do this on every request, as a previous
+  // touch may not have led to a successful compilation.
+  const time = new Date()
+  fs.utimesSync(originalAbsoluteFilePath, time, time)
+
+  await new Promise<void>(resolve => {
+    compiledFunctionsEmitter.once(relativeCompiledFilePath, resolve)
+  })
 }
 
 // Create glob type w/ glob, plugin name, root path
@@ -445,6 +461,7 @@ export async function onPreBootstrap({
 
   await fs.ensureDir(compiledFunctionsDir)
   await fs.emptyDir(compiledFunctionsDir)
+  compiledFunctions.clear()
 
   try {
     // We do this ungainly thing as we need to make accessible
@@ -482,6 +499,10 @@ export async function onPreBootstrap({
             warnings: [],
           })
           reporter.error(formatted.errors)
+
+          if (stats) {
+            markFunctionsAsCompiled(stats, compiledFunctionsDir)
+          }
         }
 
         // Log success in dev
@@ -561,16 +582,6 @@ export async function onCreateDevServer({
 }: CreateDevServerArgs): Promise<void> {
   reporter.verbose(`Attaching functions to development server`)
 
-  const {
-    program: { directory: siteDirectoryPath },
-  } = store.getState()
-
-  const compiledFunctionsDir = path.join(
-    siteDirectoryPath,
-    `.cache`,
-    `functions`
-  )
-
   app.use(
     `/api/*`,
     ...functionMiddlewares({
@@ -581,7 +592,7 @@ export async function onCreateDevServer({
       },
       async prepareFn(functionObj: IGatsbyFunction): Promise<void> {
         activeDevelopmentFunctions.add(functionObj)
-        await ensureFunctionIsCompiled(functionObj, compiledFunctionsDir)
+        await ensureFunctionIsCompiled(functionObj)
       },
       showDebugMessageInResponse: true,
     })

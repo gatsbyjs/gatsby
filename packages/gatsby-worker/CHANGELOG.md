@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [2.16.2](https://github.com/gatsbyjs/gatsby/compare/gatsby-worker@2.16.1...gatsby-worker@2.16.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **gatsby-worker:** don't crash when a worker exits before getting its task ([#39747](https://github.com/gatsbyjs/gatsby/issues/39747)) ([c07af4e](https://github.com/gatsbyjs/gatsby/commit/c07af4eb4678fa8314acb21ad31f0518e35ec4ea))
+
 ## [2.16.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-worker@2.16.0...gatsby-worker@2.16.1) (2026-12-22)
 
 

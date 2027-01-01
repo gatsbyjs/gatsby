@@ -3,6 +3,35 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.16.5](https://github.com/gatsbyjs/gatsby/compare/gatsby@5.16.4...gatsby@5.16.5) (2026-12-31)
+
+
+### Bug Fixes
+
+* **gatsby:** don't blank the page when a slice fails to load ([#39755](https://github.com/gatsbyjs/gatsby/issues/39755)) ([255da59](https://github.com/gatsbyjs/gatsby/commit/255da59b244233a374cfd79f1eb40047c2d0f0a5))
+* **gatsby:** wait for functions to finish compiling before running them in develop ([#39757](https://github.com/gatsbyjs/gatsby/issues/39757)) ([6ea6ee5](https://github.com/gatsbyjs/gatsby/commit/6ea6ee5118e32bec1872a86ae6168b606d53bc79))
+
+## [5.16.4](https://github.com/gatsbyjs/gatsby/compare/gatsby@5.16.3...gatsby@5.16.4) (2026-12-31)
+
+
+### Bug Fixes
+
+* **gatsby:** re-run queries when their nodes change during a query run ([#39753](https://github.com/gatsbyjs/gatsby/issues/39753)) ([bd7fbf8](https://github.com/gatsbyjs/gatsby/commit/bd7fbf87711cea95f20032cd3d6f65d16ce17ad8))
+
+## [5.16.3](https://github.com/gatsbyjs/gatsby/compare/gatsby@5.16.2...gatsby@5.16.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **gatsby:** update reach-router so quick navigations aren't missed ([#39748](https://github.com/gatsbyjs/gatsby/issues/39748)) ([e7b0916](https://github.com/gatsbyjs/gatsby/commit/e7b09165df4624afef02b7f710590fb14cafc856))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * gatsby-worker bumped from ^2.16.1 to ^2.16.2
+
 ## [5.16.2](https://github.com/gatsbyjs/gatsby/compare/gatsby@5.16.1...gatsby@5.16.2) (2026-12-22)
 
 

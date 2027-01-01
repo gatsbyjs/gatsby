@@ -1,7 +1,7 @@
 {
   "name": "gatsby",
   "description": "Blazing fast modern site generator for React",
-  "version": "5.16.2",
+  "version": "5.16.5",
   "author": "Kyle Mathews <mathews.kyle@gmail.com>",
   "bin": {
     "gatsby": "./cli.js"
@@ -20,7 +20,7 @@
     "@babel/types": "^7.20.7",
     "@builder.io/partytown": "^0.7.5",
     "@expo/devcert": "^1.2.0",
-    "@gatsbyjs/reach-router": "^2.0.1",
+    "@gatsbyjs/reach-router": "^2.0.2",
     "@gatsbyjs/webpack-hot-middleware": "^2.25.3",
     "@graphql-codegen/add": "^3.2.3",
     "@graphql-codegen/core": "^2.6.8",
@@ -103,7 +103,7 @@
     "gatsby-plugin-utils": "^4.16.1",
     "gatsby-react-router-scroll": "^6.16.1",
     "gatsby-script": "^2.16.1",
-    "gatsby-worker": "^2.16.1",
+    "gatsby-worker": "^2.16.2",
     "glob": "^7.2.3",
     "globby": "^11.1.0",
     "got": "^11.8.6",
