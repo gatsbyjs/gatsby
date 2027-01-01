@@ -86,15 +86,10 @@ aliases:
             - run: npm rebuild
       - run:
           name: Run tests
-          command: yarn jest --ci --runInBand  $(yarn -s jest --listTests | sed 's/\/home\/circleci\/project\///g' | circleci tests split)
+          # The suite is defined in .circleci/test-suites.yml
+          command: circleci testsuite run "unit tests"
           environment:
             NODE_OPTIONS: --max-old-space-size=2048
-            GENERATE_JEST_REPORT: "true"
-            JEST_JUNIT_OUTPUT_DIR: ./test-results/jest-node/
-            JEST_JUNIT_OUTPUT_NAME: results.xml
-            JEST_JUNIT_REPORT_TEST_SUITE_ERRORS: "true"
-      - store_test_results:
-          path: ./test-results/jest-node/
 
   e2e-test-matrix: &e2e-test-matrix
     matrix:

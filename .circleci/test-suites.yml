@@ -1,0 +1,13 @@
+---
+name: unit tests
+# -s keeps yarn's own output out of the list of tests
+discover: yarn -s jest --listTests
+# GENERATE_JEST_REPORT adds jest-junit to the reporters in jest.config.js
+run: >-
+  GENERATE_JEST_REPORT=true
+  JEST_JUNIT_ADD_FILE_ATTRIBUTE=true
+  JEST_JUNIT_REPORT_TEST_SUITE_ERRORS=true
+  JEST_JUNIT_OUTPUT_FILE="<< outputs.junit >>"
+  yarn -s jest --ci --runInBand --notify=false << test.atoms >>
+options:
+  store-test-results: true
