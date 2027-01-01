@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [7.17.2](https://github.com/gatsbyjs/gatsby/compare/gatsby-source-wordpress@7.17.1...gatsby-source-wordpress@7.17.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** update axios to 1.22.0 ([#39764](https://github.com/gatsbyjs/gatsby/issues/39764)) ([4473197](https://github.com/gatsbyjs/gatsby/commit/447319730947871111f060e528eb44151ab0334d))
+
 ## [7.17.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-source-wordpress@7.17.0...gatsby-source-wordpress@7.17.1) (2026-12-22)
 
 
