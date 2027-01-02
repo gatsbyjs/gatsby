@@ -106,42 +106,19 @@ module.exports = (
         const newFilePath = newPath(linkNode, options)
 
         // Prevent unneeded copying
-        if (linkPath === newFilePath) return
+        if (linkPath === newFilePath) return null
 
         const linkURL = newLinkURL(linkNode, options, pathPrefix)
         link.url = linkURL
         filesToCopy.set(linkPath, newFilePath)
+        return linkNode
       }
     }
+    return null
   }
 
-  // Takes a node and generates the needed images and then returns
-  // the needed HTML replacement for the image
-  const generateImagesAndUpdateNode = function (image, node) {
-    const imagePath = path.posix.join(
-      getNode(markdownNode.parent).dir,
-      image.attr(`src`)
-    )
-    const imageNode = _.find(files, file => {
-      if (file && file.absolutePath) {
-        return file.absolutePath === imagePath
-      }
-      return null
-    })
-    if (!imageNode || !imageNode.absolutePath) {
-      return
-    }
-
+  const updateImageAttributes = function (image, imageNode) {
     const initialImageSrc = image.attr(`src`)
-    // The link object will be modified to the new location so we'll
-    // use that data to update our ref
-    const link = { url: image.attr(`src`) }
-    visitor(link)
-    node.value = node.value.replace(
-      new RegExp(image.attr(`src`), `g`),
-      link.url
-    )
-
     let dimensions
 
     if (!image.attr(`width`) || !image.attr(`height`)) {
@@ -215,17 +192,31 @@ module.exports = (
 
   // For each HTML Node
   visit(markdownAST, [`html`, `jsx`], node => {
-    const $ = cheerio.load(node.value)
+    const $ = cheerio.load(node.value, { sourceCodeLocationInfo: true })
+    const replacements = []
 
-    function processUrl({ url, isRequired }) {
+    function processUrl({ url, element, location, isRequired }) {
       try {
         const ext = url.split(`.`).pop()
         if (!options.ignoreFileExtensions.includes(ext) || isRequired) {
-          // The link object will be modified to the new location so we'll
-          // use that data to update our ref
           const link = { url }
-          visitor(link)
-          node.value = node.value.replace(new RegExp(url, `g`), link.url)
+          const file = visitor(link)
+          if (!file) return
+
+          const { startOffset, endOffset } = location
+          const attribute = node.value.slice(startOffset, endOffset)
+          // Cheerio decodes entities, so locate the raw value by its delimiters.
+          const [prefix, quote] = attribute.match(/^[^=]+=\s*(["']?)/)
+          const value = _.escape(link.url)
+          replacements.push({
+            startOffset: startOffset + prefix.length,
+            endOffset: endOffset - quote.length,
+            value: !quote && /[\s=`]/.test(value) ? `"${value}"` : value,
+          })
+
+          if (element.is(`img`)) {
+            updateImageAttributes(element, file)
+          }
         }
       } catch (err) {
         // Ignore
@@ -239,9 +230,10 @@ module.exports = (
           // extract the elements that have the attribute
           .map(function () {
             const element = $(this)
-            const url = $(this).attr(attribute)
+            const url = element.attr(attribute)
             if (url && isRelativeUrl(url)) {
-              return { url, element }
+              const location = this.sourceCodeLocation.attrs[attribute]
+              return { url, element, location }
             }
             return undefined
           })
@@ -253,18 +245,7 @@ module.exports = (
     }
 
     // Handle Images
-    extractUrlAttributeAndElement($(`img[src]`), `src`).forEach(
-      ({ url, element }) => {
-        try {
-          const ext = url.split(`.`).pop()
-          if (!options.ignoreFileExtensions.includes(ext)) {
-            generateImagesAndUpdateNode(element, node)
-          }
-        } catch (err) {
-          // Ignore
-        }
-      }
-    )
+    extractUrlAttributeAndElement($(`img[src]`), `src`).forEach(processUrl)
 
     // Handle video tags.
     extractUrlAttributeAndElement(
@@ -292,7 +273,13 @@ module.exports = (
     // Handle a tags.
     extractUrlAttributeAndElement($(`a[href]`), `href`).forEach(processUrl)
 
-    return
+    // Work backwards so earlier attribute offsets stay valid. Serializing the
+    // whole fragment would close tags split across Markdown nodes.
+    replacements.sort((a, b) => b.startOffset - a.startOffset)
+    for (const { startOffset, endOffset, value } of replacements) {
+      node.value =
+        node.value.slice(0, startOffset) + value + node.value.slice(endOffset)
+    }
   })
 
   return Promise.all(

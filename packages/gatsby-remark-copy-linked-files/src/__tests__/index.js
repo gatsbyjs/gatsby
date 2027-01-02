@@ -114,6 +114,48 @@ describe(`gatsby-remark-copy-linked-files`, () => {
     await plugin({ files: getFiles(path), markdownAST, markdownNode, getNode })
 
     expect(fsExtra.copy).toHaveBeenCalled()
+    expect(markdownAST.children[0].children[0].value).toBe(
+      `<a href="/some-hash/sample-file.txt">`
+    )
+  })
+
+  it(`rewrites repeated image sources once without changing surrounding text`, async () => {
+    const markdownAST = remark.parse(
+      `<div><img src="icon.gif"><img src="icon.gif">icon.gif</div>`
+    )
+
+    await plugin({
+      files: getFiles(`icon.gif`),
+      markdownAST,
+      markdownNode,
+      getNode,
+    })
+
+    expect(fsExtra.copy).toHaveBeenCalledTimes(1)
+    expect(markdownAST.children[0].value).toBe(
+      `<div><img src="/some-hash/icon.gif"><img src="/some-hash/icon.gif">icon.gif</div>`
+    )
+  })
+
+  it(`preserves HTML entities and special characters in file URLs`, async () => {
+    const markdownAST = remark.parse(
+      `<div><a href='files/rock&amp;roll(2).pdf'>Guide</a><img src="images/c++.gif"></div>`
+    )
+
+    await plugin({
+      files: [
+        ...getFiles(`files/rock&roll(2).pdf`),
+        ...getFiles(`images/c++.gif`),
+      ],
+      markdownAST,
+      markdownNode,
+      getNode,
+      pathPrefix: `/blog`,
+    })
+
+    expect(markdownAST.children[0].value).toBe(
+      `<div><a href='/blog/some-hash/rock&amp;roll(2).pdf'>Guide</a><img src="/blog/some-hash/c++.gif"></div>`
+    )
   })
 
   it(`can copy HTML images`, async () => {
@@ -140,6 +182,9 @@ describe(`gatsby-remark-copy-linked-files`, () => {
     })
 
     expect(fsExtra.copy).toHaveBeenCalled()
+    expect(markdownAST.children[0].value).toBe(
+      `<img src="/some-hash/sample-image.gif" />`
+    )
   })
 
   it(`can copy HTML multiple images`, async () => {
