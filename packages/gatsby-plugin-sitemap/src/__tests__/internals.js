@@ -98,6 +98,17 @@ describe(`gatsby-plugin-sitemap internals tests`, () => {
     expect(results).toMatchSnapshot()
   })
 
+  it(`pageFilter uses resolvePagePath for default and custom excludes`, () => {
+    const { filteredPages } = pageFilter({
+      allPages: [{ uri: `/404/` }, { uri: `/draft/post/` }, { uri: `/post/` }],
+      resolvePagePath: page => page.uri,
+      filterPages: defaultFilterPages,
+      excludes: [`/draft/*`],
+    })
+
+    expect(filteredPages).toEqual([{ uri: `/post/` }])
+  })
+
   it(`pageFilter should filter correctly on consecutive runs`, () => {
     const allPages = [
       { path: `/to/keep/1` },
