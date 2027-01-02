@@ -35,7 +35,7 @@
     "@netlify/cache-utils": "^5.1.5",
     "@netlify/config": "^24.4.0",
     "cookie": "^0.6.0",
-    "fastq": "^1.15.0",
+    "fastq": "^1.20.5",
     "fs-extra": "^11.2.0",
     "gatsby-core-utils": "^4.16.1"
   },
