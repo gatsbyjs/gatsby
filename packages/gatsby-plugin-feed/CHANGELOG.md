@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.16.2](https://github.com/gatsbyjs/gatsby/compare/gatsby-plugin-feed@5.16.1...gatsby-plugin-feed@5.16.2) (2027-01-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * gatsby-plugin-utils bumped from ^4.16.1 to ^4.16.2
+  * peerDependencies
+    * gatsby bumped from ^5.0.0-next to ^5.16.6
+
 ## [5.16.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-plugin-feed@5.16.0...gatsby-plugin-feed@5.16.1) (2026-12-22)
 
 

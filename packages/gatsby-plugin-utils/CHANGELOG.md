@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.16.2](https://github.com/gatsbyjs/gatsby/compare/gatsby-plugin-utils@4.16.1...gatsby-plugin-utils@4.16.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** update joi from 17.11.0 to 17.13.9 ([#39772](https://github.com/gatsbyjs/gatsby/issues/39772)) ([1ff1b29](https://github.com/gatsbyjs/gatsby/commit/1ff1b2959af19cc1a2bad046dd1e6e7749442dc5))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * peerDependencies
+    * gatsby bumped from ^5.0.0-next to ^5.16.6
+
 ## [4.16.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-plugin-utils@4.16.0...gatsby-plugin-utils@4.16.1) (2026-12-22)
 
 
