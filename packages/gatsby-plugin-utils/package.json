@@ -48,7 +48,6 @@
   "dependencies": {
     "@babel/runtime": "^7.20.13",
     "fastq": "^1.16.0",
-    "fs-extra": "^11.2.0",
     "gatsby-core-utils": "^4.16.1",
     "gatsby-sharp": "^1.16.1",
     "graphql-compose": "^9.0.10",
