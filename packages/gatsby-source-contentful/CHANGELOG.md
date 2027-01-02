@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [8.17.2](https://github.com/gatsbyjs/gatsby/compare/gatsby-source-contentful@8.17.1...gatsby-source-contentful@8.17.2) (2027-01-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * gatsby-plugin-utils bumped from ^4.16.1 to ^4.16.2
+  * peerDependencies
+    * gatsby bumped from ^5.0.0-next to ^5.16.6
+    * gatsby-plugin-image bumped from ^3.0.0-next to ^3.16.2
+    * gatsby-plugin-sharp bumped from ^5.0.0-next to ^5.16.2
+
 ## [8.17.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-source-contentful@8.17.0...gatsby-source-contentful@8.17.1) (2026-12-22)
 
 

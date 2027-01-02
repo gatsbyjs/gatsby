@@ -1,7 +1,7 @@
 {
   "name": "gatsby",
   "description": "Blazing fast modern site generator for React",
-  "version": "5.16.5",
+  "version": "5.16.6",
   "author": "Kyle Mathews <mathews.kyle@gmail.com>",
   "bin": {
     "gatsby": "./cli.js"
@@ -91,16 +91,16 @@
     "find-cache-dir": "^3.3.2",
     "fs-exists-cached": "1.0.0",
     "fs-extra": "^11.2.0",
-    "gatsby-cli": "^5.16.1",
+    "gatsby-cli": "^5.16.2",
     "gatsby-core-utils": "^4.16.1",
     "gatsby-graphiql-explorer": "^3.16.1",
     "gatsby-legacy-polyfills": "^3.16.1",
     "gatsby-link": "^5.16.1",
     "gatsby-page-utils": "^3.16.1",
     "gatsby-parcel-config": "1.16.1",
-    "gatsby-plugin-page-creator": "^5.16.1",
+    "gatsby-plugin-page-creator": "^5.16.2",
     "gatsby-plugin-typescript": "^5.16.1",
-    "gatsby-plugin-utils": "^4.16.1",
+    "gatsby-plugin-utils": "^4.16.2",
     "gatsby-react-router-scroll": "^6.16.1",
     "gatsby-script": "^2.16.1",
     "gatsby-worker": "^2.16.2",

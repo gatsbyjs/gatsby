@@ -1,7 +1,7 @@
 {
   "name": "gatsby-source-contentful",
   "description": "Gatsby source plugin for building websites using the Contentful CMS as a data source",
-  "version": "8.17.1",
+  "version": "8.17.2",
   "author": "Marcus Ericsson <mericsson@gmail.com> (mericsson.com)",
   "bugs": {
     "url": "https://github.com/gatsbyjs/gatsby/issues"
@@ -16,7 +16,7 @@
     "contentful": "^11.2.5",
     "fs-extra": "^11.2.0",
     "gatsby-core-utils": "^4.16.1",
-    "gatsby-plugin-utils": "^4.16.1",
+    "gatsby-plugin-utils": "^4.16.2",
     "gatsby-source-filesystem": "^5.16.1",
     "is-online": "^10.0.0",
     "json-stringify-safe": "^5.0.1",

@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.16.2](https://github.com/gatsbyjs/gatsby/compare/gatsby-transformer-sqip@5.16.1...gatsby-transformer-sqip@5.16.2) (2027-01-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * gatsby-plugin-sharp bumped from ^5.16.1 to ^5.16.2
+  * peerDependencies
+    * gatsby bumped from ^5.0.0-next to ^5.16.6
+    * gatsby-source-contentful bumped from ^8.0.0-next to ^8.17.2
+    * gatsby-transformer-sharp bumped from ^5.0.0-next to ^5.16.2
+
 ## [5.16.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-transformer-sqip@5.16.0...gatsby-transformer-sqip@5.16.1) (2026-12-22)
 
 

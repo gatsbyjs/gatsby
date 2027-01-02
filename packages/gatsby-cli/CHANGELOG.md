@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.16.2](https://github.com/gatsbyjs/gatsby/compare/gatsby-cli@5.16.1...gatsby-cli@5.16.2) (2027-01-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * create-gatsby bumped from ^3.16.1 to ^3.16.2
+
 ## [5.16.1](https://github.com/gatsbyjs/gatsby/compare/gatsby-cli@5.16.0...gatsby-cli@5.16.1) (2026-12-22)
 
 
