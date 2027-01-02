@@ -31,7 +31,7 @@
     "gatsby-plugin-catch-links": "^5.16.1",
     "gatsby-plugin-utils": "^4.16.1",
     "gatsby-source-filesystem": "^5.16.1",
-    "glob": "^7.2.3",
+    "glob": "^10.0.0",
     "got": "^11.8.6",
     "immer": "^9.0.21",
     "json-diff": "^1.0.6",
