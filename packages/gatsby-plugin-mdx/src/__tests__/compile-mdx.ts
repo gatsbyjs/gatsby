@@ -15,6 +15,42 @@ const exampleMdxContent = readFileSync(exampleMdxPath)
 const { reporter, cache } = mockGatsbyApi()
 
 describe(`compiles MDX`, () => {
+  const assetPrefix = `https://cdn.example.com`
+
+  it.each([
+    [assetPrefix, ``, `/page-2/`],
+    [`${assetPrefix}/blog`, `/blog`, `/blog/page-2/`],
+    [``, `/blog`, `/page-2/`],
+  ])(
+    `keeps the asset prefix out of page links with public path "%s"`,
+    async (publicPath, pathPrefix, expected) => {
+      const api = mockGatsbyApi()
+      api.store.getState = jest.fn().mockReturnValue({
+        config: { assetPrefix, pathPrefix },
+      })
+      const remarkPlugin = jest.fn()
+
+      const result = await compileMDXWithCustomOptions(
+        { absolutePath: exampleMdxPath, source: `[Next](/page-2/)` },
+        {
+          ...api,
+          pathPrefix: publicPath,
+          pluginOptions: {
+            plugins: [],
+            gatsbyRemarkPlugins: [{ resolve: `test`, module: remarkPlugin }],
+          },
+          customOptions: {},
+        }
+      )
+
+      expect(result?.processedMDX).toContain(`href: "${expected}"`)
+      expect(remarkPlugin).toHaveBeenCalledWith(
+        expect.objectContaining({ pathPrefix: publicPath }),
+        {}
+      )
+    }
+  )
+
   it(`default`, async () => {
     await expect(
       compileMDX(
