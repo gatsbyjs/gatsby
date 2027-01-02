@@ -171,6 +171,29 @@ provided, they will still be handled by Gatsby's type inference.
 > (available in Gatsby v2.12 and above),
 > and [`sourceNodes`](/docs/reference/config-files/gatsby-node/#sourceNodes) APIs.
 
+### Inspecting inferred types
+
+To see which fields Gatsby inferred for `AuthorJson`, temporarily add the
+[`printTypeDefinitions` action](/docs/reference/config-files/actions/#printTypeDefinitions)
+to `createSchemaCustomization` in your `gatsby-node.js` file.
+
+```js:title=gatsby-node.js
+exports.createSchemaCustomization = ({ actions }) => {
+  actions.printTypeDefinitions({ include: { types: ["AuthorJson"] } })
+}
+```
+
+Run `gatsby build` and open `schema.gql` in your project root. Gatsby won't
+overwrite an existing file, so move it aside before printing again. Remove
+the action when you finish inspecting the output.
+
+Use the printed fields as a starting point for `createTypes`. For example,
+Gatsby can infer `email` only if at least one author has an email address.
+If the field is missing from the output, you can supply a sample value and
+print again, or declare the field yourself. Adding `email: String` to the
+`AuthorJson` definition above keeps `email` queryable even when every author
+omits it.
+
 ### Opting out of type inference
 
 There are however advantages to providing full definitions for a node type, and
