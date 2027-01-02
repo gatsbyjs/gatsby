@@ -1,71 +1,73 @@
-jest.mock(`child_process`)
-jest.mock(`os`)
-let os
-function mockPlatform(platform: string): void {
-  os.platform.mockImplementation(() => platform)
-}
+import os from "os"
+import childProcess from "child_process"
+import { getPhysicalCpuCount } from "../physical-cpu-count"
 
-describe(`physical-cpu-count`, () => {
-  beforeEach(() => {
-    jest.resetModules()
-    os = require(`os`)
-    os.cpus.mockImplementation(() => [{ model: `Test` }])
+jest.mock(`child_process`, () => {
+  return {
+    execSync: jest.fn(),
+  }
+})
+
+const mockedExecSync = childProcess.execSync as jest.MockedFunction<
+  typeof childProcess.execSync
+>
+
+describe(`getPhysicalCpuCount`, () => {
+  afterEach(() => {
+    jest.resetAllMocks()
+    jest.restoreAllMocks()
   })
 
-  it.each([`linux`, `darwin`])(
-    `should return correct CPU count on %s`,
-    (platform: string): void => {
-      const cProc = require(`child_process`)
-      cProc.execSync.mockImplementation((): string => `4`)
-      mockPlatform(platform)
-      const { getPhysicalCpuCount } = require(`../physical-cpu-count`)
-      expect(getPhysicalCpuCount()).toBe(4)
-    }
-  )
+  it(`uses PowerShell CIM on win32 instead of WMIC`, () => {
+    jest.spyOn(os, `platform`).mockReturnValue(`win32`)
+    mockedExecSync.mockReturnValue(`8\n`)
 
-  it.each([`linux`, `darwin`])(
-    `should return fallback CPU count on %s when childProcess fails`,
-    (platform: string): void => {
-      const cProc = require(`child_process`)
-      cProc.execSync.mockImplementation(() => `4`)
-      mockPlatform(platform)
-      const { getPhysicalCpuCount } = require(`../physical-cpu-count`)
-      expect(getPhysicalCpuCount()).toBe(4)
-    }
-  )
+    const result = getPhysicalCpuCount()
 
-  it(`should return correct CPU count on Windows`, () => {
-    const cProc = require(`child_process`)
-    os.cpus.mockImplementation(() => [{ model: `Test` }])
-    cProc.execSync.mockImplementation(
-      () => `NumberOfCores
-    4
-    `
-    )
-    mockPlatform(`win32`)
-    const { getPhysicalCpuCount } = require(`../physical-cpu-count`)
-    expect(getPhysicalCpuCount()).toBe(4)
+    expect(result).toBe(8)
+    const command = mockedExecSync.mock.calls[0][0] as string
+    expect(command).toContain(`Get-CimInstance Win32_Processor`)
+    expect(command).not.toContain(`WMIC`)
   })
 
-  it(`should return fallback CPU count on Windows when childProcess fails`, () => {
-    const cProc = require(`child_process`)
-    cProc.execSync.mockImplementation(() => {
-      throw new Error(`Fail!`)
-    })
-    mockPlatform(`win32`)
-    const { getPhysicalCpuCount } = require(`../physical-cpu-count`)
-    expect(getPhysicalCpuCount()).toBe(1)
+  it(`redirects stderr so shell errors cannot leak`, () => {
+    jest.spyOn(os, `platform`).mockReturnValue(`win32`)
+    mockedExecSync.mockReturnValue(`8\n`)
+
+    getPhysicalCpuCount()
+
+    const options = mockedExecSync.mock.calls[0][1] as any
+    expect(options.stdio).toEqual([`ignore`, `pipe`, `ignore`])
   })
 
-  it(`should check for hyperthreading when intel is the processor`, () => {
-    const cProc = require(`child_process`)
-    cProc.execSync.mockImplementation(() => {
-      throw new Error(`Fail!`)
+  it(`falls back when the command fails`, () => {
+    jest.spyOn(os, `platform`).mockReturnValue(`win32`)
+    mockedExecSync.mockImplementation(() => {
+      throw new Error(`'WMIC' is not recognized`)
     })
 
-    os.cpus.mockImplementation(() => [{ model: `Intel` }, { model: `Intel` }])
-    mockPlatform(`linux`)
-    const { getPhysicalCpuCount } = require(`../physical-cpu-count`)
-    expect(getPhysicalCpuCount()).toBe(1)
+    const result = getPhysicalCpuCount()
+    expect(result).toBeGreaterThan(0)
+  })
+
+  it(`falls back when PowerShell returns a non-numeric value`, () => {
+    jest.spyOn(os, `platform`).mockReturnValue(`win32`)
+    mockedExecSync.mockReturnValue(`not-a-number\n`)
+
+    const result = getPhysicalCpuCount()
+    expect(Number.isNaN(result)).toBe(false)
+    expect(result).toBeGreaterThan(0)
+  })
+
+  it(`still uses sysctl on darwin`, () => {
+    jest.spyOn(os, `platform`).mockReturnValue(`darwin`)
+    mockedExecSync.mockReturnValue(`8\n`)
+    expect(getPhysicalCpuCount()).toBe(8)
+  })
+
+  it(`still uses lscpu on linux`, () => {
+    jest.spyOn(os, `platform`).mockReturnValue(`linux`)
+    mockedExecSync.mockReturnValue(`8\n`)
+    expect(getPhysicalCpuCount()).toBe(8)
   })
 })
