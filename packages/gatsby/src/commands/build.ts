@@ -485,7 +485,7 @@ module.exports = async function build(
 
   // Copy files from the static directory to
   // an equivalent static directory within public.
-  copyStaticDirs()
+  await copyStaticDirs()
 
   store.dispatch(actions.setProgramStatus(`BOOTSTRAP_QUERY_RUNNING_FINISHED`))
 

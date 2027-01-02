@@ -4,38 +4,63 @@ import nodePath from "path"
 import { store } from "../redux"
 
 /**
+ * Check if a file is the same as when it was last copied. Copies keep the
+ * modified time of the original, so that has to match. Updating a package can
+ * change a file without changing that time, but it does change the ctime.
+ */
+const isAlreadyCopied = async (
+  source: string,
+  destination: string
+): Promise<boolean> => {
+  try {
+    const [original, copy] = await Promise.all([
+      fs.stat(source),
+      fs.stat(destination),
+    ])
+    return (
+      original.isFile() &&
+      copy.isFile() &&
+      original.size === copy.size &&
+      original.mode === copy.mode &&
+      original.mtime.getTime() === copy.mtime.getTime() &&
+      original.ctimeMs <= copy.ctimeMs
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
  * copyStaticDirs
  * --
  * Copy files from the static directory to the public directory
  */
-export const copyStaticDirs = (): void => {
-  // access the store to get themes
+export const copyStaticDirs = async (): Promise<void> => {
   const { flattenedPlugins } = store.getState()
-  // if there are legacy themes, only use them. Otherwise proceed with plugins
-  const themesSet = flattenedPlugins.map(plugin => {
-    return {
-      themeDir: plugin.pluginFilepath,
-      themeName: plugin.name,
-    }
-  })
+  const publicDir = nodePath.join(process.cwd(), `public`)
+  const siteStaticDir = nodePath.join(process.cwd(), `static`)
 
-  themesSet
-    // create an array of potential theme static folders
-    .map(theme => nodePath.resolve(theme.themeDir, `static`))
-    // filter out the static folders that don't exist
-    .filter(themeStaticPath => fs.existsSync(themeStaticPath))
-    // copy the files for each folder into the user's build
-    .map(folder =>
-      fs.copySync(folder, nodePath.join(process.cwd(), `public`), {
-        dereference: true,
-      })
+  const staticDirs = new Set(
+    flattenedPlugins.map(plugin =>
+      nodePath.resolve(plugin.pluginFilepath, `static`)
     )
+  )
+  // The site is a plugin too (default-site-plugin). Move it to the end, so that
+  // it's only copied once and its files replace those from other plugins.
+  staticDirs.delete(siteStaticDir)
+  staticDirs.add(siteStaticDir)
 
-  const staticDir = nodePath.join(process.cwd(), `static`)
-  if (!fs.existsSync(staticDir)) return undefined
-  return fs.copySync(staticDir, nodePath.join(process.cwd(), `public`), {
-    dereference: true,
-  })
+  // One directory at a time, as they can contain the same files
+  for (const staticDir of staticDirs) {
+    if (await fs.pathExists(staticDir)) {
+      await fs.copy(staticDir, publicDir, {
+        dereference: true,
+        preserveTimestamps: true,
+        filter: async (source, destination) =>
+          !(await isAlreadyCopied(source, destination)),
+      })
+    }
+  }
 }
 
 /**
