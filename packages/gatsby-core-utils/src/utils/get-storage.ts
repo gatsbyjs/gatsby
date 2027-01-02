@@ -1,5 +1,6 @@
 import path from "path"
 import { getLmdb } from "./get-lmdb"
+import { throwOnLmdbPanic } from "./throw-on-lmdb-panic"
 import type { RootDatabase, Database } from "lmdb"
 import type { Headers } from "got"
 
@@ -60,6 +61,7 @@ export function getStorage(fullDbPath: string): ICoreUtilsDatabase {
       compression: true,
       sharedStructuresKey: Symbol.for(`structures`),
     })
+    throwOnLmdbPanic(rootDb, fullDbPath)
 
     databases = {
       remoteFileInfo: rootDb.openDB({

@@ -1,4 +1,5 @@
 import { RootDatabase, open, ArrayLikeIterable } from "lmdb"
+import { throwOnLmdbPanic } from "gatsby-core-utils/utils/throw-on-lmdb-panic"
 // import { performance } from "perf_hooks"
 import { ActionsUnion, IGatsbyNode } from "../../redux/types"
 import { updateNodes } from "./updates/nodes"
@@ -77,6 +78,7 @@ function getRootDb(): RootDatabase {
       path: fullDbPath,
       compression: true,
     })
+    throwOnLmdbPanic(rootDb, fullDbPath)
 
     globalThis.__GATSBY_OPEN_ROOT_LMDBS.set(fullDbPath, rootDb)
   }
