@@ -148,7 +148,12 @@ const defaultExcludes = [
   `/offline-plugin-app-shell-fallback`,
 ]
 
-export function pageFilter({ allPages, filterPages, excludes }) {
+export function pageFilter({
+  allPages,
+  filterPages,
+  excludes,
+  resolvePagePath: getPagePath = resolvePagePath,
+}) {
   const messages = []
 
   if (
@@ -166,7 +171,7 @@ export function pageFilter({ allPages, filterPages, excludes }) {
         const doesMatch = defaultFilterPages(page, exclude, {
           minimatch,
           withoutTrailingSlash,
-          resolvePagePath,
+          resolvePagePath: getPagePath,
         })
 
         return doesMatch
@@ -177,9 +182,7 @@ export function pageFilter({ allPages, filterPages, excludes }) {
 
     if (defaultFilterMatches) {
       messages.push(
-        `${REPORTER_PREFIX} Default filter excluded page ${resolvePagePath(
-          page
-        )}`
+        `${REPORTER_PREFIX} Default filter excluded page ${getPagePath(page)}`
       )
     }
 
@@ -193,7 +196,7 @@ export function pageFilter({ allPages, filterPages, excludes }) {
         return filterPages(page, exclude, {
           minimatch,
           withoutTrailingSlash,
-          resolvePagePath,
+          resolvePagePath: getPagePath,
         })
       } catch {
         throw new Error(
@@ -207,9 +210,7 @@ https://www.gatsbyjs.com/plugins/gatsby-plugin-sitemap/#api-reference
 
     if (customFilterMatches) {
       messages.push(
-        `${REPORTER_PREFIX} Custom filtering excluded page ${resolvePagePath(
-          page
-        )}`
+        `${REPORTER_PREFIX} Custom filtering excluded page ${getPagePath(page)}`
       )
     }
 

@@ -50,6 +50,7 @@ exports.onPostBuild = async (
   const { filteredPages, messages } = pageFilter(
     {
       allPages,
+      resolvePagePath,
       filterPages,
       excludes,
     },
