@@ -10,7 +10,7 @@
     "@apollo/client": "^3.7.16",
     "@babel/runtime": "^7.20.13",
     "@graphql-tools/links": "^8.3.36",
-    "@graphql-tools/utils": "^8.13.1",
+    "@graphql-tools/utils": "^12.0.0",
     "@graphql-tools/wrap": "^8.5.1",
     "dataloader": "^2.2.2",
     "gatsby-core-utils": "^4.16.1",
