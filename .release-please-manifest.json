@@ -59,6 +59,7 @@
   "packages/gatsby-plugin-typescript": "5.16.1",
   "packages/gatsby-plugin-typography": "5.16.1",
   "packages/gatsby-plugin-utils": "4.16.1",
+  "packages/gatsby-reach-router": "2.0.2",
   "packages/gatsby-react-router-scroll": "6.16.1",
   "packages/gatsby-remark-autolink-headers": "6.16.1",
   "packages/gatsby-remark-code-repls": "7.16.1",

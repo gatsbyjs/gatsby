@@ -1,0 +1,52 @@
+{
+  "name": "@gatsbyjs/reach-router",
+  "version": "2.0.2",
+  "description": "Gatsby's fork to modernize reach-router",
+  "source": "src/index.js",
+  "main": "dist/index.js",
+  "module": "dist/index.modern.mjs",
+  "files": [
+    "dist/*"
+  ],
+  "scripts": {
+    "build": "microbundle -f cjs,modern --jsx React.createElement --generateTypes false",
+    "watch": "npm run build watch --no-compress",
+    "prepare": "cross-env NODE_ENV=production npm run clean && npm run build",
+    "clean": "del-cli dist/*"
+  },
+  "peerDependencies": {
+    "react": "18.x",
+    "react-dom": "18.x"
+  },
+  "dependencies": {
+    "invariant": "^2.2.4",
+    "prop-types": "^15.8.1"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^14.0.0",
+    "babel-preset-gatsby-package": "^3.16.1",
+    "cross-env": "^7.0.3",
+    "del-cli": "^5.1.0",
+    "microbundle": "^0.15.1"
+  },
+  "author": "Ryan Florence",
+  "contributors": [
+    "Ty Hopp",
+    "LekoArts"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gatsbyjs/gatsby.git",
+    "directory": "packages/gatsby-reach-router"
+  },
+  "keywords": [
+    "react",
+    "reach router",
+    "gatsby"
+  ],
+  "bugs": {
+    "url": "https://github.com/gatsbyjs/gatsby/issues"
+  },
+  "homepage": "https://github.com/gatsbyjs/gatsby/tree/master/packages/gatsby-reach-router#readme"
+}

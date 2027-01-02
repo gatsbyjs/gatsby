@@ -189,6 +189,9 @@
     "packages/gatsby-plugin-utils": {
       "component": "gatsby-plugin-utils"
     },
+    "packages/gatsby-reach-router": {
+      "component": "@gatsbyjs/reach-router"
+    },
     "packages/gatsby-react-router-scroll": {
       "component": "gatsby-react-router-scroll"
     },
