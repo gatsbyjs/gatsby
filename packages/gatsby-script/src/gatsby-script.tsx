@@ -57,15 +57,15 @@ function GatsbyScript(props: ScriptProps): ReactElement | null {
   const { pathname } = useLocation()
 
   useEffect(() => {
-    let details: IInjectedScriptDetails | null
+    let script: HTMLScriptElement | null
 
     switch (strategy) {
       case ScriptStrategy.postHydrate:
-        details = injectScript(props)
+        script = injectScript(props)
         break
       case ScriptStrategy.idle:
         requestIdleCallback(() => {
-          details = injectScript(props)
+          script = injectScript(props)
         })
         break
       case ScriptStrategy.offMainThread:
@@ -77,14 +77,12 @@ function GatsbyScript(props: ScriptProps): ReactElement | null {
     }
 
     return (): void => {
-      const { script, loadCallback, errorCallback } = details || {}
+      const scriptKey = props.id || props.src
 
-      if (loadCallback) {
-        script?.removeEventListener(`load`, loadCallback)
-      }
-
-      if (errorCallback) {
-        script?.removeEventListener(`error`, errorCallback)
+      if (script && scriptKey) {
+        const { load, error } = scriptCallbackCache.get(scriptKey) || {}
+        removeCallback(load?.callbacks, props.onLoad)
+        removeCallback(error?.callbacks, props.onError)
       }
 
       script?.remove()
@@ -124,13 +122,7 @@ function GatsbyScript(props: ScriptProps): ReactElement | null {
   return null
 }
 
-interface IInjectedScriptDetails {
-  script: HTMLScriptElement | null
-  loadCallback: (event: Event) => void
-  errorCallback: (event: ErrorEvent) => void
-}
-
-function injectScript(props: ScriptProps): IInjectedScriptDetails | null {
+function injectScript(props: ScriptProps): HTMLScriptElement | null {
   const {
     id,
     src,
@@ -201,16 +193,12 @@ function injectScript(props: ScriptProps): IInjectedScriptDetails | null {
     script.src = src
   }
 
-  const wrappedCallbacks: Record<string, (event: Event | ErrorEvent) => void> =
-    {}
-
   if (scriptKey) {
     // Add listeners on injected scripts so events are cached for use in de-duplicated script callbacks
     for (const name of callbackNames) {
-      const wrappedEventCallback = (event: Event | ErrorEvent): void =>
+      script.addEventListener(name, (event): void =>
         onEventCallback(event, scriptKey, name)
-      script.addEventListener(name, wrappedEventCallback)
-      wrappedCallbacks[`${name}Callback`] = wrappedEventCallback
+      )
     }
 
     scriptCache.add(scriptKey)
@@ -218,10 +206,13 @@ function injectScript(props: ScriptProps): IInjectedScriptDetails | null {
 
   document.body.appendChild(script)
 
-  return {
-    script,
-    loadCallback: wrappedCallbacks.loadCallback,
-    errorCallback: wrappedCallbacks.errorCallback,
+  return script
+}
+
+function removeCallback<T>(callbacks: Array<T> = [], callback?: T): void {
+  const index = callbacks.indexOf(callback as T)
+  if (index !== -1) {
+    callbacks.splice(index, 1)
   }
 }
 
